@@ -1,0 +1,35 @@
+{
+ "cluster_match": {
+  "C1_WATER_PUMP_CLASH": {
+   "cluster": "C01",
+   "precision": 1.0,
+   "recall": 0.964,
+   "f1": 0.981
+  },
+  "C2_PORTAL_AUTOCLOSE": {
+   "cluster": "C11",
+   "precision": 0.925,
+   "recall": 0.954,
+   "f1": 0.939
+  },
+  "C3_DRAIN_PINGPONG": {
+   "cluster": "C15",
+   "precision": 1.0,
+   "recall": 0.989,
+   "f1": 0.994
+  },
+  "C4_STREETLIGHT_FEEDER": {
+   "cluster": "C04",
+   "precision": 1.0,
+   "recall": 0.94,
+   "f1": 0.969
+  },
+  "C5_AADHAAR_MISMATCH": {
+   "cluster": "C05",
+   "precision": 1.0,
+   "recall": 0.968,
+   "f1": 0.984
+  }
+ },
+ "citation_precision": "causes.json not found: run llm_stages.py first"
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Taproot finds recurring grievance patterns, traces the underlying service-delivery issues, and helps prevent complaints from recurring. Synthetic data."
+    />
+    <title>Taproot: Find the cause, not the complaint.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
+    />
+  </head>
+  <body>
+    <section id="splash" aria-labelledby="splash-title">
+      <svg class="mark" viewBox="0 0 48 48" width="96" height="96" aria-hidden="true" focusable="false">
+          <line class="datum" pathLength="1" x1="4" y1="14" x2="44" y2="14" stroke="#1B1A17" stroke-width="2" />
+          <path class="crest" pathLength="1" d="M4 14 q5 -9 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#1B1A17" stroke-width="2" />
+          <line class="probe" pathLength="1" x1="24" y1="14" x2="24" y2="38" stroke="#1B1A17" stroke-width="3" />
+          <path class="root" pathLength="1" d="M24 38 L15 47 M24 38 L33 47" fill="none" stroke="#B3261E" stroke-width="3" />
+        </svg>
+      <h1 id="splash-title"><span class="name">Taproot</span></h1>
+      <p class="tag">Find the cause, not the complaint.</p>
+      <progress max="1" value="0" aria-label="Loading case files"></progress>
+      <p class="status" role="status">Preparing case files…</p>
+      <button type="button" class="btn" id="enter" disabled>Open case file</button>
+      <p class="note">CASE FILE: TRP-01 / RECURRING AUDIT. Synthetic data.</p>
+    </section>
+    <div id="app" hidden>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="site">
+      <a class="brand" href="#/" aria-label="Taproot, home">
+        <svg class="mark" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true" focusable="false">
+          <line class="datum" pathLength="1" x1="4" y1="14" x2="44" y2="14" stroke="#1B1A17" stroke-width="2" />
+          <path class="crest" pathLength="1" d="M4 14 q5 -9 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#1B1A17" stroke-width="2" />
+          <line class="probe" pathLength="1" x1="24" y1="14" x2="24" y2="38" stroke="#1B1A17" stroke-width="3" />
+          <path class="root" pathLength="1" d="M24 38 L15 47 M24 38 L33 47" fill="none" stroke="#B3261E" stroke-width="3" />
+        </svg>
+        <span><span class="name">Taproot</span><span class="tag">Find the cause, not the complaint.</span></span>
+      </a>
+      <nav aria-label="Primary" id="nav">
+        <a href="#/" data-route="">Recurring clusters</a>
+        <a href="#/patterns" data-route="patterns">Patterns</a>
+        <a href="#/closures" data-route="closures">False closures</a>
+        <a href="#/pingpong" data-route="pingpong">Ping-pong</a>
+        <a href="#/method" data-route="method">Method</a>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <dialog id="complaint" aria-labelledby="complaint-title"></dialog>
+    <footer class="site">Taproot, Find the cause, not the complaint. (Synthetic Data)</footer>
+    </div>
+    <noscript>Taproot needs JavaScript to display the pre-computed case files.</noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
