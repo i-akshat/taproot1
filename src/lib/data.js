@@ -12,10 +12,13 @@ export const judgements = cleanJudgements(optional['../../data/outputs/closure_j
 
 let complaintIndex;
 
-/** Raw complaints load lazily, only when a complaint is opened. */
+/** Raw complaint records load only when a complaint is opened or searched. */
 export function loadComplaints() {
-  complaintIndex ??= import('../../data/raw.json').then(
-    (module) => new Map(module.default.complaints.map((c) => [c.id, c])),
-  );
+  complaintIndex ??= import('../../data/raw.json')
+    .then((module) => new Map(module.default.complaints.map((c) => [c.id, c])))
+    .catch((error) => {
+      complaintIndex = undefined;
+      throw error;
+    });
   return complaintIndex;
 }

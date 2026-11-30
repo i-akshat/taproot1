@@ -1,7 +1,7 @@
-/** Spreadsheet-safe CSV. Cells starting with = + - @ get a leading apostrophe so Excel/Sheets cannot run them as formulas. */
+/** Spreadsheet-safe CSV. Formula markers remain inert even when preceded by whitespace. */
 const cell = (value) => {
   let text = value == null ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = `'${text}`;
+  if (/^\s*[=+\-@]/u.test(text) && !/^\s*-?\d+(\.\d+)?\s*$/u.test(text)) text = `'${text}`;
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 

@@ -1,13 +1,14 @@
 import './style.css';
 import { h } from './lib/dom.js';
-import { analysis, loadComplaints } from './lib/data.js';
+import { analysis } from './lib/data.js';
 import { clustersView } from './views/clusters.js';
 import { clusterView } from './views/cluster.js';
 import { patternsView } from './views/patterns.js';
 import { closuresView } from './views/closures.js';
 import { pingPongView } from './views/pingpong.js';
 import { methodView } from './views/method.js';
-import { calm, caseLabel, countUp } from './ui.js';
+import { calm, caseLabel, countUp, openComplaint } from './ui.js';
+import { setupComplaintSearch } from './search.js';
 
 const routes = { '': clustersView, patterns: patternsView, closures: closuresView, pingpong: pingPongView, method: methodView, cluster: clusterView };
 const main = document.getElementById('main');
@@ -16,10 +17,19 @@ const AUTO_ENTER_MS = 1600;
 
 function render() {
   const [route = '', arg] = location.hash.replace(/^#\/?/, '').split('/');
-  const view = routes[route] ?? clustersView;
+  const knownRoute = Object.prototype.hasOwnProperty.call(routes, route);
   let page;
   try {
-    page = view(arg);
+    page = knownRoute
+      ? routes[route](arg)
+      : h(
+          'section',
+          { 'aria-labelledby': 'title' },
+          caseLabel('NOT FOUND', 'NO MATCH'),
+          h('h1', { id: 'title' }, 'That page does not exist'),
+          h('p', { class: 'lede' }, 'The address may be out of date. Return to the recurring clusters to continue.'),
+          h('a', { href: '#/' }, 'Back to recurring clusters'),
+        );
   } catch (error) {
     // One broken view must never leave a blank screen: say what happened and offer a way out.
     console.error(error);
@@ -30,8 +40,9 @@ function render() {
   main.replaceChildren(page);
   countUp(main);
   document.title = `${main.querySelector('h1')?.textContent ?? 'Taproot'} | Taproot`;
+  const activeRoute = knownRoute ? (route === 'cluster' ? '' : route) : null;
   document.querySelectorAll('#nav a').forEach((a) => {
-    if (a.dataset.route === (route === 'cluster' ? '' : route)) a.setAttribute('aria-current', 'page');
+    if (a.dataset.route === activeRoute) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   moveIndicator();
@@ -59,22 +70,16 @@ function moveIndicator() {
 }
 addEventListener('resize', moveIndicator);
 
-async function boot() {
-  bar.value = 0.4;
-  status.textContent = `Loading ${analysis.meta.complaints} complaint records…`;
-  try {
-    await loadComplaints();
-  } catch {
-    status.textContent = 'Could not load the complaint records. Reload to try again.';
-    return;
-  }
+function boot() {
   bar.value = 1;
-  status.textContent = `Case file ready: ${analysis.meta.complaints} synthetic complaints, ${analysis.clusters.length} clusters.`;
+  status.textContent = `Overview ready: ${analysis.meta.complaints} synthetic complaints, ${analysis.clusters.length} clusters. Complaint details load when opened.`;
   enter.disabled = false;
   enter.focus();
   // Never gate the app behind a click: reviewers and automated checkers must see the content without interacting.
   setTimeout(() => enter.click(), calm() ? 0 : AUTO_ENTER_MS);
 }
+
+setupComplaintSearch(openComplaint);
 
 enter.addEventListener('click', () => {
   const finish = () => {

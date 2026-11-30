@@ -16,7 +16,7 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 | Piece | State |
 | --- | --- |
 | Dataset, metrics, clusters, computed signals, false-closure detection, ping-pong view | Built; computed offline and shipped as static JSON |
-| UI: loading screen, app shell, clusters, case files, patterns, false closures (with filter), ping-pong, method page, complaint viewer | Built |
+| UI: loading screen, app shell, searchable complaint case files, clusters, patterns, false closures (with filters and CSV export), ping-pong, method page | Built |
 | Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**: outputs appear after you run it with a key. Until then the UI shows "awaiting analysis", never invented text. Resumable: each cluster is saved as it finishes and closure judgements after every batch, so a failed run keeps its progress |
 | Eval (`pipeline/eval.py`) | Cluster match against planted causes runs now; citation precision runs once `causes.json` exists |
 | What-if ("how much is at stake" per cluster: share of all re-filings, city rate if none re-filed, avoidable vs the rest of the city) | Built; counterfactual arithmetic in `pipeline/analyze.py`, labelled as not a forecast |
@@ -39,6 +39,7 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 - `python pipeline/report.py` writes `data/outputs/brief.md`, a one-page officer brief with the headline numbers, the top clusters, the what-if figures and, once generated, the labelled AI cause and prevention action.
 
 - False closures can be filtered by category and ward and downloaded as a spreadsheet-safe CSV (formula characters are neutralised; Devanagari survives Excel). A complaint opened from any table now links along its chain: "closed, then re-filed as" and "re-filing of closed ticket".
+- Use **Find a complaint** or press **Ctrl+K** to search by ticket ID, complaint text, category, ward, or department. Complaint records load only when someone opens a ticket or starts a search.
 
 ## Architecture
 

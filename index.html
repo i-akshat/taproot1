@@ -46,9 +46,30 @@
         <a href="#/closures" data-route="closures">False closures</a>
         <a href="#/pingpong" data-route="pingpong">Ping-pong</a>
         <a href="#/method" data-route="method">Method</a>
+        <button class="search-trigger" id="search-trigger" type="button" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K">
+          Find a complaint <kbd>Ctrl K</kbd>
+        </button>
       </nav>
     </header>
     <main id="main" tabindex="-1"></main>
+    <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
+      <div class="dhead">
+        <h2 id="search-title">Find a complaint</h2>
+        <button class="btn small" id="search-close" type="button">Close</button>
+      </div>
+      <label class="sr" for="complaint-search">Search complaint IDs, issue text, category, ward, or department</label>
+      <input
+        class="search-input"
+        id="complaint-search"
+        type="search"
+        autocomplete="off"
+        placeholder="ID, issue, category, ward…"
+        aria-describedby="search-help search-status"
+      />
+      <p class="search-help" id="search-help">Search by ticket ID, complaint text, category, ward, or department. Press Ctrl K from anywhere in the app.</p>
+      <p class="search-status" id="search-status" role="status" aria-live="polite">Type at least 2 characters to search complaint records.</p>
+      <ol class="search-results" id="search-results"></ol>
+    </dialog>
     <dialog id="complaint" aria-labelledby="complaint-title"></dialog>
     <footer class="site">Taproot, Find the cause, not the complaint. (Synthetic Data)</footer>
     </div>

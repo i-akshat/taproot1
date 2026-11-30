@@ -1,57 +1,70 @@
 /**
- * Defensive readers for the AI-generated JSON (causes.json, closure_judgements.json).
- * The Python validators already check these files, but they are plain files anyone can edit or
- * regenerate with an older script version. A single malformed entry must not blank a whole page,
- * so the UI reads them through these functions and shows "awaiting analysis" for anything unusable.
+ * Defensive readers for generated JSON. The pipeline validates these files, but they can also
+ * be edited by hand or produced by an older script. Keep one malformed entry from breaking a page.
  */
-const isText = (v) => typeof v === 'string' && v.trim() !== '';
+const MAX_TEXT = 1200;
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const cleanText = (value) => {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  return value.trim().slice(0, MAX_TEXT);
+};
+const hasInventedPercent = (value) => /\d\s*(%|percent|per\s*cent)/i.test(value);
 
-export function cleanHypothesis(x) {
-  if (!x || !isText(x.hypothesis)) return null;
-  const confidence = Number(x.confidence);
+export function cleanHypothesis(value) {
+  if (!isRecord(value)) return null;
+  const hypothesis = cleanText(value.hypothesis);
+  const disproof = cleanText(value.what_would_disprove_it);
+  if (typeof value.confidence !== 'number' || !Number.isFinite(value.confidence) || value.confidence < 0 || value.confidence > 1) return null;
+  if (!hypothesis || !disproof || !Array.isArray(value.evidence_ids)) return null;
+
+  const evidence_ids = [...new Set(value.evidence_ids.map(cleanText).filter(Boolean))];
+  if (!evidence_ids.length) return null;
   return {
-    hypothesis: x.hypothesis,
-    confidence: Number.isFinite(confidence) ? Math.min(1, Math.max(0, confidence)) : 0,
-    evidence_ids: Array.isArray(x.evidence_ids) ? x.evidence_ids.filter(isText) : [],
-    what_would_disprove_it: isText(x.what_would_disprove_it) ? x.what_would_disprove_it : null,
-    critique: isText(x.critique) ? x.critique : null,
+    hypothesis,
+    confidence: value.confidence,
+    evidence_ids,
+    what_would_disprove_it: disproof,
+    critique: cleanText(value.critique),
   };
 }
 
-export function cleanPrevention(p) {
-  if (!p || !isText(p.action)) return null;
-  const deadline = Number(p.deadline_days);
-  return {
-    action: p.action,
-    owner_role: isText(p.owner_role) ? p.owner_role : 'Not stated',
-    deadline_days: Number.isFinite(deadline) ? deadline : null,
-    success_metric: isText(p.success_metric) ? p.success_metric : 'Not stated',
-    expected_effect: isText(p.expected_effect) ? p.expected_effect : 'Not stated',
-  };
+export function cleanPrevention(value) {
+  if (!isRecord(value)) return null;
+  const action = cleanText(value.action);
+  const owner_role = cleanText(value.owner_role);
+  const success_metric = cleanText(value.success_metric);
+  const expected_effect = cleanText(value.expected_effect);
+  const deadline = value.deadline_days;
+  if (!action || !owner_role || !success_metric || !expected_effect) return null;
+  if (!Number.isInteger(deadline) || deadline < 1 || deadline > 365 || hasInventedPercent(expected_effect)) return null;
+
+  return { action, owner_role, deadline_days: deadline, success_metric, expected_effect };
 }
 
-/** Map of cluster id -> { hypotheses, prevention, dropped_ids }. Entries with no usable hypothesis are left out. */
+/** Map cluster id -> usable hypotheses and prevention. Malformed entries are omitted. */
 export function cleanCauses(raw) {
   const out = {};
-  if (!raw || typeof raw !== 'object') return out;
+  if (!isRecord(raw)) return out;
   for (const [id, entry] of Object.entries(raw)) {
-    const hypotheses = Array.isArray(entry?.hypotheses) ? entry.hypotheses.map(cleanHypothesis).filter(Boolean) : [];
+    if (!isRecord(entry)) continue;
+    const hypotheses = Array.isArray(entry.hypotheses) ? entry.hypotheses.map(cleanHypothesis).filter(Boolean) : [];
     if (!hypotheses.length) continue;
     out[id] = {
       hypotheses,
       prevention: cleanPrevention(entry.prevention),
-      dropped_ids: Number.isFinite(entry.dropped_ids) ? entry.dropped_ids : 0,
+      dropped_ids: Number.isInteger(entry.dropped_ids) && entry.dropped_ids >= 0 ? entry.dropped_ids : 0,
     };
   }
   return out;
 }
 
-/** Map of closed-ticket id -> { addressed: boolean, reason: string }. */
+/** Map closed-ticket id -> { addressed: boolean, reason: string }. */
 export function cleanJudgements(raw) {
   const out = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const [id, j] of Object.entries(raw)) {
-    if (typeof j?.addressed === 'boolean') out[id] = { addressed: j.addressed, reason: isText(j.reason) ? j.reason : 'no reason given' };
+  if (!isRecord(raw)) return out;
+  for (const [id, judgement] of Object.entries(raw)) {
+    if (!isRecord(judgement) || typeof judgement.addressed !== 'boolean') continue;
+    out[id] = { addressed: judgement.addressed, reason: cleanText(judgement.reason) ?? 'No reason provided.' };
   }
   return out;
 }

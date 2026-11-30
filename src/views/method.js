@@ -16,7 +16,7 @@ export function methodView() {
     ['S1 Classify', 'Not built', 'Categories come from the dataset. A Gemini classification pass is not implemented.', 'Skipped'],
     ['S2 Cluster', 'Computed', 'Groups by category and ward, plus citywide rollups. No embeddings are used.', `${analysis.clusters.length} clusters`],
     ['S3 Root cause', 'Gemini, temperature 0.3', 'Three hypotheses per cluster, each citing complaint IDs from the sample it was shown.', generated(causes, 'clusters')],
-    ['S4 Self-critique', 'Gemini, temperature 0.3', 'A second pass tries to disprove each hypothesis from the same data and revises confidence.', generated(causes, 'clusters')],
+    ['S4 Self-critique', 'Gemini, temperature 0.3', 'The root-cause call tries to disprove each hypothesis from the same evidence and revises confidence before showing it.', generated(causes, 'clusters')],
     ['S5 Prevention', 'Gemini, temperature 0.3', 'One action with owner, deadline and success metric. Effects are qualitative.', generated(causes, 'clusters')],
     ['S6 False closure', 'Code flags, Gemini judges', 'Code finds closed tickets re-filed within 30 days; Gemini judges whether the closure remark addressed the complaint.', `${analysis.false_closures.length} flagged; ${generated(judgements, 'judgements')}`],
   ];

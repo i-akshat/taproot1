@@ -38,7 +38,7 @@ function whatIf(c) {
   if (!w) return null;
   return h('div', {},
     h('dl', { class: 'stats' },
-      stat('Share of all re-filings', pct(w.share_of_all_repeats), `${w.repeats} of the city's ${Math.round(w.repeats / (w.share_of_all_repeats || 1))} re-filings come from this cluster`),
+      stat('Share of all re-filings', pct(w.share_of_all_repeats), `${w.repeats} of the city's ${analysis.summary.repeats} re-filings come from this cluster`),
       stat('City repeat rate if none re-filed', pct(w.citywide_rate_at_ceiling), `now ${pct(w.citywide_rate_now)}; the ceiling, every closure in this cluster holding`),
       stat('Re-filings avoidable vs the rest of the city', w.avoidable_vs_benchmark, `if this cluster re-filed at ${pct(w.benchmark_rate)}, the rate of all other complaints; city rate would be ${pct(w.citywide_rate_at_benchmark)}`),
     ),

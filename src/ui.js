@@ -37,33 +37,53 @@ for (const r of analysis.false_closures) {
   if (!refilingOf.has(r.refiled_by)) refilingOf.set(r.refiled_by, r.id);
 }
 
+let activeComplaintRequest = 0;
+
 export async function openComplaint(id) {
   const box = dialog();
-  const body = [h('div', { class: 'dhead' }, h('h2', { id: 'complaint-title' }, id), h('button', { class: 'btn small', type: 'button', autofocus: true, onclick: () => box.close() }, 'Close'))];
-  const complaint = (await loadComplaints().catch(() => null))?.get(id);
-  if (!complaint) {
-    body.push(empty(`No complaint with ID ${id} exists in this dataset.`));
-  } else {
-    const fields = [
-      ['Filed', complaint.filed_at.replace('T', ' ')],
-      ['Channel', complaint.channel],
-      ['Ward', complaint.ward],
-      ['Category', complaint.category],
-      ['Department filed', complaint.dept_filed],
-      ['Status', complaint.status],
-      ['Closed', dateOnly(complaint.closed_at)],
-      ['Closure remark', complaint.closure_remark ?? 'none'],
-      ['Transfers', complaint.transfers],
-      refiledAs.has(id) && ['Closed, then re-filed as', idButton(refiledAs.get(id))],
-      refilingOf.has(id) && ['Re-filing of closed ticket', idButton(refilingOf.get(id))],
-    ].filter(Boolean);
-    body.push(
-      h('blockquote', { lang: langTag(complaint.text, complaint.language) }, complaint.text),
-      h('dl', { class: 'fields' }, fields.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
-    );
-  }
-  box.replaceChildren(...body);
+  const request = ++activeComplaintRequest;
+  const header = h('div', { class: 'dhead' }, h('h2', { id: 'complaint-title' }, id), h('button', { class: 'btn small', type: 'button', autofocus: true, onclick: () => box.close() }, 'Close'));
+  const content = h('div', { class: 'dialog-content' }, h('p', { role: 'status' }, 'Loading complaint record…'));
+  box.replaceChildren(header, content);
   if (!box.open) box.showModal();
+
+  let complaint;
+  try {
+    complaint = (await loadComplaints()).get(id);
+  } catch {
+    if (request !== activeComplaintRequest) return;
+    content.replaceChildren(
+      empty('The complaint record could not be loaded. Try again.', 'LOAD ERROR'),
+      h('button', { class: 'btn small', type: 'button', onclick: () => openComplaint(id) }, 'Try again'),
+    );
+    return;
+  }
+
+  if (request !== activeComplaintRequest) return;
+  if (!complaint) {
+    content.replaceChildren(empty('No complaint with ID ' + id + ' exists in this dataset.'));
+    return;
+  }
+
+  const filed = typeof complaint.filed_at === 'string' ? complaint.filed_at.replace('T', ' ') : 'n/a';
+  const text = String(complaint.text ?? '');
+  const fields = [
+    ['Filed', filed],
+    ['Channel', complaint.channel],
+    ['Ward', complaint.ward],
+    ['Category', complaint.category],
+    ['Department filed', complaint.dept_filed],
+    ['Status', complaint.status],
+    ['Closed', dateOnly(complaint.closed_at)],
+    ['Closure remark', complaint.closure_remark ?? 'none'],
+    ['Transfers', complaint.transfers],
+    refiledAs.has(id) && ['Closed, then re-filed as', idButton(refiledAs.get(id))],
+    refilingOf.has(id) && ['Re-filing of closed ticket', idButton(refilingOf.get(id))],
+  ].filter(Boolean);
+  content.replaceChildren(
+    h('blockquote', { lang: langTag(text, complaint.language) }, text),
+    h('dl', { class: 'fields' }, fields.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+  );
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
