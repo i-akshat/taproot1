@@ -16,7 +16,7 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 | Piece | State |
 | --- | --- |
 | Dataset, metrics, clusters, computed signals, false-closure detection, ping-pong view | Built; computed offline and shipped as static JSON |
-| UI: evidence-linked diagnosis, downloadable prevention pilots and district briefing, sortable data tables, interactive cluster exposure map, complaint search, filters and CSV export | Built |
+| UI: responsive intelligence workspace, evidence-linked diagnosis, prevention-pilot and district-brief exports, sortable tables, interactive cluster exposure map, complaint search, closure/handoff filters and CSV exports | Built |
 | Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**. Cached Gemini analysis is optional; the demo still provides computed hypotheses and pilot templates without model output. Resumable: each cluster is saved as it finishes and closure judgements after every batch, so a failed run keeps its progress |
 | Eval (`pipeline/eval.py`) | Cluster match against planted causes runs now; citation precision runs once `causes.json` exists |
 | What-if ("how much is at stake" per cluster: share of all re-filings, city rate if none re-filed, avoidable vs the rest of the city) | Built; counterfactual arithmetic in `pipeline/analyze.py`, labelled as not a forecast |

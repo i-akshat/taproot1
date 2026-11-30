@@ -6,7 +6,7 @@ export const idButton = (id) =>
   h('button', { class: 'id', type: 'button', 'aria-label': `Open complaint ${id}`, onclick: () => openComplaint(id) }, id);
 
 export const caseLabel = (section, status = 'RECURRING AUDIT') =>
-  h('p', { class: 'case' }, h('span', { class: 'folder' }, `CASE FILE: TRP-01 / ${section}`), h('span', { class: 'chip' }, status));
+  h('p', { class: 'case' }, h('span', { class: 'folder' }, `TRP / ${section}`), h('span', { class: 'chip' }, status));
 
 export function dataTable(caption, headers, rows) {
   rows.forEach((tr, i) => tr.style.setProperty('--row-delay', `${Math.min(i, 12) * 18}ms`));

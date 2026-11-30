@@ -50,6 +50,8 @@ function districtBriefing() {
 export function clustersView() {
   const { summary, clusters, meta } = analysis;
   const lead = clusters[0];
+  const leadGap = ((lead.repeat_rate - summary.repeat_rate) * 100).toFixed(1);
+  const leadComparison = Number(leadGap) >= 0 ? `${leadGap} points above district` : `${Math.abs(Number(leadGap)).toFixed(1)} points below district`;
   const rows = clusters.map((c) =>
     h(
       'tr',
@@ -79,9 +81,9 @@ export function clustersView() {
     ),
     h('a', { class: 'lead', href: `#/cluster/${lead.id}` },
       h('span', { class: 'lead-copy' },
-        h('span', { class: 'lead-tag' }, 'PRIORITY CLUSTER · ', lead.id),
+        h('span', { class: 'lead-tag' }, '01 / PRIORITY REVIEW · ', lead.id),
         h('strong', { class: 'lead-title' }, lead.label),
-        h('span', { class: 'lead-description' }, `${lead.false_closures} tickets were closed, then re-filed by the same citizen.`),
+        h('span', { class: 'lead-description' }, `${lead.repeats} of ${lead.complaints} complaints in this cluster re-filed within the 30-day window. Open the records before treating the pattern as a service failure.`),
         h('span', { class: 'go' }, 'Explore the evidence', h('span', { 'aria-hidden': 'true' }, ' ↗')),
       ),
       h('span', { class: 'lead-metric' },
@@ -89,13 +91,15 @@ export function clustersView() {
         h('span', { class: 'lead-metric-label' }, 'repeat rate'),
         h('progress', { class: 'lead-progress', max: '1', value: lead.repeat_rate, 'aria-label': `${pct(lead.repeat_rate)} repeat rate in ${lead.label}` }),
         h('span', { class: 'lead-metric-foot' }, h('span', {}, `${lead.repeats} of ${lead.complaints}`), ' complaints re-filed'),
+        h('span', { class: 'lead-comparison' }, leadComparison),
       ),
       h('span', { class: 'lead-arrow', 'aria-hidden': 'true' }, '↗')),
-    h('h2', { class: 'section-title' }, 'City at a glance'),
+    h('h2', { class: 'section-title' }, 'District signals'),
     h('dl', { class: 'stats' },
       stat('Repeat-complaint rate', pct(summary.repeat_rate), `${summary.repeats} of ${summary.complaints} complaints re-file an earlier closed one (within 30 days)`, 'RECURRING'),
       stat('False closures', summary.false_closures, `${pct(summary.false_closure_rate)} of ${summary.closed} closed tickets were re-filed`, 'FALSE CLOSURE'),
       stat('Bounced between departments', summary.ping_pong.bounced, `${pct(summary.ping_pong.share)} of complaints had 3 or more transfers`),
+      stat('Near-term duplicate reports', summary.duplicates, 'Same citizen, issue, and ward; filed within 24 hours while an earlier ticket remained open.'),
     ),
     challengePath(summary, lead),
     districtBriefing(),

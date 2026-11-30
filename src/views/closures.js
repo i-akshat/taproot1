@@ -1,8 +1,8 @@
 import { h } from '../lib/dom.js';
 import { analysis, judgements } from '../lib/data.js';
-import { dateOnly } from '../lib/format.js';
+import { dateOnly, pct } from '../lib/format.js';
 import { downloadCsv, toCsv } from '../lib/csv.js';
-import { caseLabel, cell, dataTable, empty, idButton } from '../ui.js';
+import { caseLabel, cell, dataTable, empty, idButton, stat } from '../ui.js';
 
 function verdict(id) {
   const j = judgements[id];
@@ -24,7 +24,7 @@ const HEADERS = [
 export function closuresView() {
   const all = analysis.false_closures;
   const host = h('div', {});
-  const count = h('p', { class: 'note', 'aria-live': 'polite' });
+  const count = h('p', { class: 'filter-summary', role: 'status', 'aria-live': 'polite' });
   const select = h('select', { id: 'cat', onchange: () => show() },
     h('option', { value: '' }, 'All categories'),
     [...new Set(all.map((r) => r.category))].sort().map((c) => h('option', { value: c }, c)));
@@ -49,11 +49,16 @@ export function closuresView() {
   return h('section', { 'aria-labelledby': 'title', class: 'closures-page' },
     h('div', { class: 'page-heading' },
       caseLabel('CLOSURE AUDIT', 'RE-FILED WITHIN 30 DAYS'),
-      h('h1', { id: 'title' }, 'When “closed” did not mean resolved.'),
-      h('p', { class: 'lede' }, `${all.length} closed tickets were re-filed by the same citizen, for the same issue and ward, within 30 days. The AI judgement column appears once the offline judgement stage has run.`),
+      h('h1', { id: 'title' }, 'Trace the complaints that returned after closure.'),
+      h('p', { class: 'lede' }, `${all.length} closed records were followed by a same-citizen, same-issue, same-ward filing within 30 days. Treat each link as a review candidate, then inspect both records.`),
+    ),
+    h('dl', { class: 'stats closure-stats' },
+      stat('Re-filed closed records', all.length, 'Each row links the original ticket to its later filing.', 'REVIEW QUEUE'),
+      stat('Share of closed tickets', pct(analysis.summary.false_closure_rate), `${analysis.summary.closed} closed records in the snapshot`),
+      stat('Categories represented', new Set(all.map((row) => row.category)).size, 'Distinct issue categories in this review queue.'),
     ),
     h('div', { class: 'filter-panel' },
-      h('div', { class: 'filter-panel-intro' }, h('span', { class: 'eyebrow' }, 'NARROW THE REVIEW'), h('p', {}, 'Filter the closure audit by category or ward.')),
+      h('div', { class: 'filter-panel-intro' }, h('span', { class: 'eyebrow' }, 'REVIEW CONTROLS'), h('p', {}, 'Narrow by category or ward, then export the current set.')),
       h('div', { class: 'filters' }, h('label', { for: 'cat' }, 'Category'), select, h('label', { for: 'ward' }, 'Ward'), wardSelect,
         h('button', { class: 'btn btn-quiet small', type: 'button', onclick: () => { select.value = ''; wardSelect.value = ''; show(); } }, 'Reset'),
         h('button', { class: 'btn small', type: 'button', onclick: exportCsv, 'aria-label': 'Download the filtered false closure records as CSV' }, 'Download CSV')),
