@@ -14,14 +14,14 @@ export function cleanHypothesis(value) {
   if (!isRecord(value)) return null;
   const hypothesis = cleanText(value.hypothesis);
   const disproof = cleanText(value.what_would_disprove_it);
-  if (typeof value.confidence !== 'number' || !Number.isFinite(value.confidence) || value.confidence < 0 || value.confidence > 1) return null;
-  if (!hypothesis || !disproof || !Array.isArray(value.evidence_ids)) return null;
+  if (typeof value.confidence !== 'number' || !Number.isFinite(value.confidence)) return null;
+  if (!hypothesis || !Array.isArray(value.evidence_ids)) return null;
 
   const evidence_ids = [...new Set(value.evidence_ids.map(cleanText).filter(Boolean))];
   if (!evidence_ids.length) return null;
   return {
     hypothesis,
-    confidence: value.confidence,
+    confidence: Math.max(0, Math.min(1, value.confidence)),
     evidence_ids,
     what_would_disprove_it: disproof,
     critique: cleanText(value.critique),
@@ -64,7 +64,7 @@ export function cleanJudgements(raw) {
   if (!isRecord(raw)) return out;
   for (const [id, judgement] of Object.entries(raw)) {
     if (!isRecord(judgement) || typeof judgement.addressed !== 'boolean') continue;
-    out[id] = { addressed: judgement.addressed, reason: cleanText(judgement.reason) ?? 'No reason provided.' };
+    out[id] = { addressed: judgement.addressed, reason: cleanText(judgement.reason) ?? 'no reason given' };
   }
   return out;
 }
