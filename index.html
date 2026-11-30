@@ -8,56 +8,61 @@
       content="Taproot finds recurring grievance patterns, traces the underlying service-delivery issues, and helps prevent complaints from recurring. Synthetic data."
     />
     <title>Taproot: Find the cause, not the complaint.</title>
-    <meta name="theme-color" content="#f3f5f2" />
+    <meta name="theme-color" content="#132e28" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" />
   </head>
   <body>
-    <section id="splash" aria-labelledby="splash-title">
-      <svg class="mark" viewBox="0 0 48 48" width="96" height="96" aria-hidden="true" focusable="false">
-          <line class="datum" pathLength="1" x1="4" y1="14" x2="44" y2="14" stroke="#1B1A17" stroke-width="2" />
-          <path class="crest" pathLength="1" d="M4 14 q5 -9 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#1B1A17" stroke-width="2" />
-          <line class="probe" pathLength="1" x1="24" y1="14" x2="24" y2="38" stroke="#1B1A17" stroke-width="3" />
-          <path class="root" pathLength="1" d="M24 38 L15 47 M24 38 L33 47" fill="none" stroke="#B3261E" stroke-width="3" />
-        </svg>
-      <h1 id="splash-title"><span class="name">Taproot</span></h1>
-      <p class="tag">Find the cause, not the complaint.</p>
-      <progress max="1" value="0" aria-label="Loading case files"></progress>
-      <p class="status" role="status">Preparing the district overview…</p>
-      <button type="button" class="btn" id="enter" disabled>Open case file</button>
-      <p class="note">CASE FILE: TRP-01 / RECURRING AUDIT. Synthetic data.</p>
-    </section>
-    <div id="app" hidden>
     <a class="skip" href="#main">Skip to main content</a>
-    <header class="site">
-      <div class="site-top">
-      <a class="brand" href="#/" aria-label="Taproot, home">
-        <svg class="mark" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true" focusable="false">
-          <line class="datum" pathLength="1" x1="4" y1="14" x2="44" y2="14" stroke="#1B1A17" stroke-width="2" />
-          <path class="crest" pathLength="1" d="M4 14 q5 -9 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#1B1A17" stroke-width="2" />
-          <line class="probe" pathLength="1" x1="24" y1="14" x2="24" y2="38" stroke="#1B1A17" stroke-width="3" />
-          <path class="root" pathLength="1" d="M24 38 L15 47 M24 38 L33 47" fill="none" stroke="#B3261E" stroke-width="3" />
-        </svg>
-        <span class="brand-copy"><span class="brand-kicker">DISTRICT SERVICE INTELLIGENCE</span><span class="name">Taproot</span></span>
-      </a>
-      <div class="site-tools">
-        <span class="environment-status" id="environment-status"><span class="signal" aria-hidden="true"></span><span>Loading analysis snapshot</span></span>
-        <button class="search-trigger" id="search-trigger" type="button" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K">
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
-          <span>Find a complaint</span><kbd>Ctrl K</kbd>
-        </button>
+    <div id="app" class="app-shell">
+      <aside class="sidebar" aria-label="Taproot workspace">
+        <a class="brand" href="#/" aria-label="Taproot, overview">
+          <svg class="mark" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true" focusable="false">
+            <line class="datum" pathLength="1" x1="4" y1="14" x2="44" y2="14" stroke-width="2" />
+            <path class="crest" pathLength="1" d="M4 14 q5 -9 10 0 t10 0 t10 0 t10 0" fill="none" stroke-width="2" />
+            <line class="probe" pathLength="1" x1="24" y1="14" x2="24" y2="38" stroke-width="3" />
+            <path class="root" pathLength="1" d="M24 38 L15 47 M24 38 L33 47" fill="none" stroke-width="3" />
+          </svg>
+          <span class="brand-copy"><span class="brand-kicker">SERVICE INTELLIGENCE</span><span class="name">Taproot</span></span>
+        </a>
+        <div class="sidebar-intro">
+          <span class="sidebar-overline">OPERATIONS DESK <span>01</span></span>
+          <p>Find the service failure behind the next repeat.</p>
+        </div>
+        <nav aria-label="Primary" id="nav">
+          <a href="#/" data-route=""><span class="nav-index" aria-hidden="true">01</span><span>Overview</span></a>
+          <a href="#/patterns" data-route="patterns"><span class="nav-index" aria-hidden="true">02</span><span>Repeat patterns</span></a>
+          <a href="#/closures" data-route="closures"><span class="nav-index" aria-hidden="true">03</span><span>Closure audit</span></a>
+          <a href="#/pingpong" data-route="pingpong"><span class="nav-index" aria-hidden="true">04</span><span>Handoff audit</span></a>
+          <a href="#/method" data-route="method"><span class="nav-index" aria-hidden="true">05</span><span>Method</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+          <span class="sidebar-overline">DATASET STATUS</span>
+          <span class="sidebar-status"><span class="signal" aria-hidden="true"></span> Synthetic snapshot</span>
+          <p id="sidebar-snapshot">Loading analysis window</p>
+          <span class="sidebar-foot">TRP / FIELD INTELLIGENCE<br />NO LIVE CITIZEN RECORDS</span>
+        </div>
+      </aside>
+      <div class="workspace">
+        <header class="site">
+          <div class="site-top">
+            <div class="workspace-heading">
+              <span class="workspace-kicker">DISTRICT SERVICE INTELLIGENCE <span aria-hidden="true">/</span> BHOPAL MODEL</span>
+              <span class="workspace-title" id="workspace-title">District overview</span>
+            </div>
+            <div class="site-tools">
+              <span class="environment-status" id="environment-status"><span class="signal" aria-hidden="true"></span><span>Loading analysis snapshot</span></span>
+              <button class="search-trigger" id="search-trigger" type="button" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
+                <span>Find a complaint</span><kbd>Ctrl K</kbd>
+              </button>
+            </div>
+          </div>
+        </header>
+        <main id="main" tabindex="-1"></main>
+        <footer class="site"><span>Taproot</span><span>Find the service failures behind repeat complaints.</span><span class="footer-note">Synthetic data · no live citizen records</span></footer>
       </div>
-      </div>
-      <nav aria-label="Primary" id="nav">
-        <a href="#/" data-route="">Overview</a>
-        <a href="#/patterns" data-route="patterns">Patterns</a>
-        <a href="#/closures" data-route="closures">Closures</a>
-        <a href="#/pingpong" data-route="pingpong">Transfers</a>
-        <a href="#/method" data-route="method">Method</a>
-      </nav>
-    </header>
-    <main id="main" tabindex="-1"></main>
     <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
       <div class="dhead">
         <h2 id="search-title">Find a complaint</h2>
@@ -77,7 +82,6 @@
       <ol class="search-results" id="search-results"></ol>
     </dialog>
     <dialog id="complaint" aria-labelledby="complaint-title"></dialog>
-    <footer class="site"><span>Taproot</span><span>Find the service failures behind repeat complaints.</span><span class="footer-note">Synthetic data · no live citizen records</span></footer>
     </div>
     <noscript>Taproot needs JavaScript to display the pre-computed case files.</noscript>
     <script type="module" src="/src/main.js"></script>

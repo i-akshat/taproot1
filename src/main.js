@@ -7,13 +7,12 @@ import { patternsView } from './views/patterns.js';
 import { closuresView } from './views/closures.js';
 import { pingPongView } from './views/pingpong.js';
 import { methodView } from './views/method.js';
-import { calm, caseLabel, countUp, openComplaint } from './ui.js';
+import { caseLabel, countUp, openComplaint } from './ui.js';
 import { setupComplaintSearch } from './search.js';
 
 const routes = { '': clustersView, patterns: patternsView, closures: closuresView, pingpong: pingPongView, method: methodView, cluster: clusterView };
 const main = document.getElementById('main');
 let first = true;
-const AUTO_ENTER_MS = 1600;
 
 function render() {
   const [route = '', arg] = location.hash.replace(/^#\/?/, '').split('/');
@@ -39,13 +38,14 @@ function render() {
   [...page.children].forEach((child, i) => child.style.setProperty('--delay', `${Math.min(i, 9) * 45}ms`));
   main.replaceChildren(page);
   countUp(main);
-  document.title = `${main.querySelector('h1')?.textContent ?? 'Taproot'} | Taproot`;
+  const pageTitle = main.querySelector('h1')?.textContent ?? 'District overview';
+  document.title = `${pageTitle} | Taproot`;
+  document.getElementById('workspace-title').textContent = pageTitle;
   const activeRoute = knownRoute ? (route === 'cluster' ? '' : route) : null;
   document.querySelectorAll('#nav a').forEach((a) => {
     if (a.dataset.route === activeRoute) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  moveIndicator();
   if (first) first = false;
   else main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -56,48 +56,8 @@ document.querySelector('.skip').addEventListener('click', (event) => {
   main.focus();
 });
 addEventListener('hashchange', render);
-const splash = document.getElementById('splash');
-const app = document.getElementById('app');
-const enter = document.getElementById('enter');
-const status = splash.querySelector('.status');
-const bar = splash.querySelector('progress');
 document.querySelector('#environment-status span:last-child').textContent = `${analysis.meta.complaints} cases · through ${analysis.meta.window.end}`;
-
-function moveIndicator() {
-  const nav = document.getElementById('nav');
-  const active = nav.querySelector('[aria-current]');
-  nav.style.setProperty('--ix', `${active ? active.offsetLeft : 0}px`);
-  nav.style.setProperty('--iw', `${active ? active.offsetWidth : 0}px`);
-  if (active && nav.scrollWidth > nav.clientWidth) {
-    const left = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
-    nav.scrollTo({ left: Math.max(0, left), behavior: calm() ? 'auto' : 'smooth' });
-  }
-}
-addEventListener('resize', moveIndicator);
-document.fonts?.ready.then(moveIndicator);
-
-function boot() {
-  bar.value = 1;
-  status.textContent = `Overview ready: ${analysis.meta.complaints} synthetic complaints, ${analysis.clusters.length} clusters. Complaint details load when opened.`;
-  enter.disabled = false;
-  enter.focus();
-  // Never gate the app behind a click: reviewers and automated checkers must see the content without interacting.
-  setTimeout(() => enter.click(), calm() ? 0 : AUTO_ENTER_MS);
-}
+document.getElementById('sidebar-snapshot').textContent = `${analysis.meta.complaints} cases · ${analysis.meta.window.start} — ${analysis.meta.window.end}`;
 
 setupComplaintSearch(openComplaint);
-
-enter.addEventListener('click', () => {
-  const finish = () => {
-    splash.hidden = true;
-    app.hidden = false;
-    render();
-    main.focus({ preventScroll: true });
-  };
-  enter.disabled = true;
-  if (calm()) return finish();
-  splash.classList.add('leaving');
-  setTimeout(finish, 260);
-});
-
-boot();
+render();
