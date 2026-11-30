@@ -36,7 +36,7 @@ function render() {
     page = h('section', {}, caseLabel('ERROR', 'DISPLAY ERROR'), h('h1', {}, 'This page could not be shown'),
       h('p', { class: 'lede' }, 'Something in the data for this view is malformed. The other pages still work.'), h('a', { href: '#/' }, 'Back to clusters'));
   }
-  [...page.children].forEach((child, i) => child.style.setProperty('--i', Math.min(i, 9)));
+  [...page.children].forEach((child, i) => child.style.setProperty('--delay', `${Math.min(i, 9) * 45}ms`));
   main.replaceChildren(page);
   countUp(main);
   document.title = `${main.querySelector('h1')?.textContent ?? 'Taproot'} | Taproot`;
@@ -61,14 +61,20 @@ const app = document.getElementById('app');
 const enter = document.getElementById('enter');
 const status = splash.querySelector('.status');
 const bar = splash.querySelector('progress');
+document.querySelector('#environment-status span:last-child').textContent = `${analysis.meta.complaints} cases · through ${analysis.meta.window.end}`;
 
 function moveIndicator() {
   const nav = document.getElementById('nav');
   const active = nav.querySelector('[aria-current]');
   nav.style.setProperty('--ix', `${active ? active.offsetLeft : 0}px`);
   nav.style.setProperty('--iw', `${active ? active.offsetWidth : 0}px`);
+  if (active && nav.scrollWidth > nav.clientWidth) {
+    const left = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, left), behavior: calm() ? 'auto' : 'smooth' });
+  }
 }
 addEventListener('resize', moveIndicator);
+document.fonts?.ready.then(moveIndicator);
 
 function boot() {
   bar.value = 1;

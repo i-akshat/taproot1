@@ -2,7 +2,7 @@ import { h } from '../lib/dom.js';
 import { analysis, judgements } from '../lib/data.js';
 import { dateOnly } from '../lib/format.js';
 import { downloadCsv, toCsv } from '../lib/csv.js';
-import { caseLabel, cell, dataTable, idButton } from '../ui.js';
+import { caseLabel, cell, dataTable, empty, idButton } from '../ui.js';
 
 function verdict(id) {
   const j = judgements[id];
@@ -38,19 +38,25 @@ export function closuresView() {
     const rows = all.filter((r) => (!category || r.category === category) && (!ward || String(r.ward) === ward));
     shown = rows;
     count.textContent = `Showing ${rows.length} of ${all.length} false closures.`;
-    host.replaceChildren(dataTable('False closures, fastest re-filing first', HEADERS, rows.map((r) => h('tr', {},
+    host.replaceChildren(rows.length ? dataTable('False closures, fastest re-filing first', HEADERS, rows.map((r) => h('tr', {},
       cell(idButton(r.id)), cell(idButton(r.refiled_by)), cell(r.days_to_refile, true), cell(r.category, false, 'hide-sm'), cell(r.ward, true, 'hide-sm'),
-      cell(dateOnly(r.closed_at), false, 'hide-sm'), cell(r.closure_remark), cell(verdict(r.id), false, 'hide-sm')))));
+      cell(dateOnly(r.closed_at), false, 'hide-sm nowrap'), cell(r.closure_remark), cell(verdict(r.id), false, 'hide-sm')))) : empty('No closure records match these filters. Clear one or both selections to see the full set.', 'NO MATCHES'));
   }
   const exportCsv = () => downloadCsv('taproot-false-closures.csv', toCsv(
     ['Closed ticket', 'Re-filed as', 'Days later', 'Category', 'Ward', 'Closed on', 'Closure remark', 'AI judgement'],
     shown.map((r) => [r.id, r.refiled_by, r.days_to_refile, r.category, r.ward, dateOnly(r.closed_at), r.closure_remark, verdictText(r.id)])));
   show();
-  return h('section', { 'aria-labelledby': 'title' },
-    caseLabel('FALSE CLOSURES', 'FALSE CLOSURE'),
-    h('h1', { id: 'title' }, 'Tickets marked closed that citizens had to re-file'),
-    h('p', { class: 'lede' }, `${all.length} closed tickets were re-filed by the same citizen, for the same issue and ward, within 30 days of closure. The last column comes from an AI judgement of the closure remark, shown only once pipeline/llm_stages.py --closures has been run.`),
-    h('div', { class: 'filters' }, h('label', { for: 'cat' }, 'Category'), select, h('label', { for: 'ward' }, 'Ward'), wardSelect,
-      h('button', { class: 'btn small', type: 'button', onclick: exportCsv }, 'Download CSV')),
+  return h('section', { 'aria-labelledby': 'title', class: 'closures-page' },
+    h('div', { class: 'page-heading' },
+      caseLabel('CLOSURE AUDIT', 'RE-FILED WITHIN 30 DAYS'),
+      h('h1', { id: 'title' }, 'When “closed” did not mean resolved.'),
+      h('p', { class: 'lede' }, `${all.length} closed tickets were re-filed by the same citizen, for the same issue and ward, within 30 days. The AI judgement column appears once the offline judgement stage has run.`),
+    ),
+    h('div', { class: 'filter-panel' },
+      h('div', { class: 'filter-panel-intro' }, h('span', { class: 'eyebrow' }, 'NARROW THE REVIEW'), h('p', {}, 'Filter the closure audit by category or ward.')),
+      h('div', { class: 'filters' }, h('label', { for: 'cat' }, 'Category'), select, h('label', { for: 'ward' }, 'Ward'), wardSelect,
+        h('button', { class: 'btn btn-quiet small', type: 'button', onclick: () => { select.value = ''; wardSelect.value = ''; show(); } }, 'Reset'),
+        h('button', { class: 'btn small', type: 'button', onclick: exportCsv, 'aria-label': 'Download the filtered false closure records as CSV' }, 'Download CSV')),
+    ),
     count, host);
 }

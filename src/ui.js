@@ -9,7 +9,7 @@ export const caseLabel = (section, status = 'RECURRING AUDIT') =>
   h('p', { class: 'case' }, h('span', { class: 'folder' }, `CASE FILE: TRP-01 / ${section}`), h('span', { class: 'chip' }, status));
 
 export function dataTable(caption, headers, rows) {
-  rows.forEach((tr, i) => tr.style.setProperty('--r', Math.min(i, 12)));
+  rows.forEach((tr, i) => tr.style.setProperty('--row-delay', `${Math.min(i, 12) * 18}ms`));
   const table = h(
     'table',
     {},
@@ -43,15 +43,18 @@ export async function openComplaint(id) {
   const box = dialog();
   const request = ++activeComplaintRequest;
   const header = h('div', { class: 'dhead' }, h('h2', { id: 'complaint-title' }, id), h('button', { class: 'btn small', type: 'button', autofocus: true, onclick: () => box.close() }, 'Close'));
-  const content = h('div', { class: 'dialog-content' }, h('p', { role: 'status' }, 'Loading complaint record…'));
+  const content = h('div', { class: 'dialog-content' }, h('p', { class: 'loading-status', role: 'status' }, 'Loading complaint record…'));
+  content.setAttribute('aria-busy', 'true');
   box.replaceChildren(header, content);
   if (!box.open) box.showModal();
+  header.querySelector('button').focus();
 
   let complaint;
   try {
     complaint = (await loadComplaints()).get(id);
   } catch {
     if (request !== activeComplaintRequest) return;
+    content.removeAttribute('aria-busy');
     content.replaceChildren(
       empty('The complaint record could not be loaded. Try again.', 'LOAD ERROR'),
       h('button', { class: 'btn small', type: 'button', onclick: () => openComplaint(id) }, 'Try again'),
@@ -60,6 +63,7 @@ export async function openComplaint(id) {
   }
 
   if (request !== activeComplaintRequest) return;
+  content.removeAttribute('aria-busy');
   if (!complaint) {
     content.replaceChildren(empty('No complaint with ID ' + id + ' exists in this dataset.'));
     return;
