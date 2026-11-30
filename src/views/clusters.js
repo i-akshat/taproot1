@@ -1,7 +1,27 @@
 import { h } from '../lib/dom.js';
 import { analysis } from '../lib/data.js';
 import { pct } from '../lib/format.js';
-import { caseLabel, cell, dataTable, stat } from '../ui.js';
+import { caseLabel, cell, clusterAtlas, dataTable, stat } from '../ui.js';
+
+function challengePath(summary, lead) {
+  const steps = [
+    { n: '01', label: 'Find what repeats', detail: `${summary.repeats} of ${summary.complaints} complaints re-filed. Compare recurrence across wards, departments, categories, closure remarks, and handoffs.`, href: '#/patterns', action: 'Explore recurring patterns' },
+    { n: '02', label: 'Test why it returns', detail: 'Open case-linked signals, inspect real records, and challenge each operational hypothesis before treating it as a cause.', href: `#/cluster/${lead.id}`, action: 'Inspect the evidence' },
+    { n: '03', label: 'Run a prevention pilot', detail: 'Leave with a named owner, a 14-day setup plan, an observed baseline, and a matured 30-day outcome measure.', href: `#/cluster/${lead.id}`, action: 'Prepare a pilot brief' },
+  ];
+  return h('section', { class: 'challenge-path', 'aria-labelledby': 'challenge-path-title' },
+    h('div', { class: 'challenge-path-heading' },
+      h('span', { class: 'eyebrow' }, 'PATTERN → DIAGNOSIS → PREVENTION'),
+      h('h2', { id: 'challenge-path-title' }, 'A complaint is the start of the investigation.'),
+    ),
+    h('ol', { class: 'challenge-steps' }, steps.map((step) => h('li', {},
+      h('span', { class: 'challenge-step-number' }, step.n),
+      h('h3', {}, step.label),
+      h('p', {}, step.detail),
+      h('a', { href: step.href, class: 'text-link' }, step.action, h('span', { 'aria-hidden': 'true' }, ' ↗')),
+    ))),
+  );
+}
 
 export function clustersView() {
   const { summary, clusters, meta } = analysis;
@@ -53,6 +73,8 @@ export function clustersView() {
       stat('False closures', summary.false_closures, `${pct(summary.false_closure_rate)} of ${summary.closed} closed tickets were re-filed`, 'FALSE CLOSURE'),
       stat('Bounced between departments', summary.ping_pong.bounced, `${pct(summary.ping_pong.share)} of complaints had 3 or more transfers`),
     ),
+    challengePath(summary, lead),
+    clusterAtlas(clusters, summary.repeat_rate),
     h('h2', { class: 'section-title' }, 'Clusters ranked by repeat rate'),
     dataTable('Clusters ranked by repeat rate', [
       { label: 'Case' }, { label: 'Cluster' }, { label: 'Department filed', cls: 'hide-sm' }, { label: 'Complaints', num: true },

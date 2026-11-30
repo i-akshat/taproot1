@@ -1,9 +1,8 @@
 import { h } from '../lib/dom.js';
 import { analysis, causes } from '../lib/data.js';
+import { operationalDiagnosis, preventionPilot } from '../lib/diagnostics.js';
 import { days, pct } from '../lib/format.js';
 import { caseLabel, cell, dataTable, empty, idButton, monthlyChart, stat } from '../ui.js';
-
-const NOT_RUN = 'Not generated yet. Run python pipeline/llm_stages.py with GEMINI_API_KEY and GEMINI_MODEL set, then rebuild.';
 
 function signalsTable(c) {
   const s = c.signals;
@@ -19,29 +18,42 @@ function signalsTable(c) {
     rows.map((r) => h('tr', {}, cell(r[0]), cell(r[1]), cell(r[2], false, 'hide-sm'))));
 }
 
-function hypotheses(found) {
-  if (!found) return empty(`Root-cause hypotheses: ${NOT_RUN}`, 'AWAITING ANALYSIS');
-  const dropped = found.dropped_ids ?? 0;
-  const entries = found.hypotheses.map((x, index) =>
-    h('li', { class: 'hypothesis-card' },
+function hypotheses(found, cluster) {
+  const leads = operationalDiagnosis(cluster, analysis.ping_pong_cases);
+  const evidenceCards = leads.map((item, index) => h('li', { class: 'diagnosis-card', style: { animationDelay: `${index * 55}ms` } },
+    h('div', { class: 'diagnosis-head' },
+      h('span', { class: 'diagnosis-index' }, `LEAD 0${index + 1}`),
+      h('span', { class: 'diagnosis-kind' }, item.key === 'closure' ? 'CLOSURE CONTROL' : 'OWNERSHIP & HANDOFF'),
+    ),
+    h('h3', {}, item.title),
+    h('p', { class: 'diagnosis-observation' }, item.observation),
+    item.evidence.length > 0 && h('ul', { class: 'diagnosis-signals' }, item.evidence.map((signal) => h('li', {}, signal))),
+    h('div', { class: 'diagnosis-check' }, h('strong', {}, 'How to verify or disprove it'), h('p', {}, item.verify)),
+    item.ids.length > 0 && h('div', { class: 'diagnosis-citations' },
+      h('span', { class: 'field-label' }, 'Evidence records'),
+      h('div', { class: 'citation-list' }, item.ids.map((id) => idButton(id))),
+    ),
+  ));
+  const modelSection = found && h('details', { class: 'model-analysis' },
+    h('summary', {}, 'Show supplementary Gemini analysis'),
+    found.dropped_ids > 0 && h('p', { class: 'note' }, `The validator removed ${found.dropped_ids} cited IDs that were not in the data.`),
+    h('ol', { class: 'hyp' }, found.hypotheses.map((item, index) => h('li', { class: 'hypothesis-card' },
       h('div', { class: 'hypothesis-head' },
         h('span', { class: 'hypothesis-index' }, `0${index + 1}`),
-        h('span', { class: 'hypothesis-confidence' }, `Confidence ${x.confidence.toFixed(2)}`),
+        h('span', { class: 'hypothesis-confidence' }, `Model confidence ${item.confidence.toFixed(2)}`),
       ),
-      h('p', { class: 'hypothesis-text' }, x.hypothesis),
-      h('div', { class: 'hypothesis-evidence' },
-        h('span', { class: 'field-label' }, 'Cited case files'),
-        h('div', { class: 'citation-list' }, x.evidence_ids.map((id) => idButton(id))),
-      ),
+      h('p', { class: 'hypothesis-text' }, item.hypothesis),
+      h('div', { class: 'hypothesis-evidence' }, h('span', { class: 'field-label' }, 'Cited case files'),
+        h('div', { class: 'citation-list' }, item.evidence_ids.map((id) => idButton(id)))),
       h('div', { class: 'hypothesis-audit' },
-        x.what_would_disprove_it && h('p', {}, h('strong', {}, 'What could disprove it'), x.what_would_disprove_it),
-        x.critique && h('p', {}, h('strong', {}, 'Self-critique'), x.critique),
-      ),
-    ),
+        item.what_would_disprove_it && h('p', {}, h('strong', {}, 'What could disprove it'), item.what_would_disprove_it),
+        item.critique && h('p', {}, h('strong', {}, 'Model self-critique'), item.critique)),
+    ))),
   );
-  return h('div', {},
-    dropped > 0 && h('p', { class: 'note' }, `The validator removed ${dropped} cited complaint ID${dropped === 1 ? '' : 's'} that ${dropped === 1 ? 'does' : 'do'} not exist in the data. Every ID shown below opens a real complaint.`),
-    h('ol', { class: 'hyp' }, entries),
+  return h('div', { class: 'diagnosis' },
+    h('p', { class: 'diagnosis-caveat' }, 'These are testable operational hypotheses drawn from computed records, not proof of cause. Review the linked files before changing service policy.'),
+    evidenceCards.length ? h('ol', { class: 'diagnosis-list' }, evidenceCards) : empty('This cluster has no repeat-closure or high-transfer signal to diagnose yet.'),
+    modelSection,
   );
 }
 
@@ -58,18 +70,62 @@ function whatIf(c) {
   );
 }
 
-function prevention(found, cluster) {
-  const p = found?.prevention;
-  if (!p) return empty(`Prevention action: ${NOT_RUN}`, 'AWAITING ANALYSIS');
+function downloadPilotBrief(cluster, leads, pilot) {
+  const content = [
+    `# Taproot prevention pilot · ${cluster.label}`,
+    '',
+    'Synthetic-data planning brief. Treat diagnosis as a hypothesis to verify before changing service policy.',
+    '',
+    '## Evidence-led hypotheses',
+    ...leads.flatMap((item) => [`### ${item.title}`, item.observation, ...item.evidence, `Verify: ${item.verify}`, `Case IDs: ${item.ids.join(', ') || 'None available'}`, '']),
+    '## Proposed 14-day pilot',
+    `Action: ${pilot.action}`,
+    `Accountable owner: ${pilot.owner}`,
+    `Setup deadline: ${pilot.deadline} days`,
+    `Observed baseline: ${pilot.baseline}`,
+    `Baseline maturity: ${pilot.baselineNote}`,
+    `Success measure: ${pilot.success}`,
+    `Guardrail: ${pilot.guardrail}`,
+    `Expected operational effect (not a forecast): ${pilot.expected}`,
+    '',
+  ].join('\n');
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `taproot-${cluster.id.toLowerCase()}-prevention-pilot.md`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function prevention(found, cluster, leads) {
+  const pilot = preventionPilot(cluster);
+  const modelPlan = found?.prevention;
   return h('div', { class: 'action-panel' },
-    h('span', { class: 'action-panel-kicker' }, 'PROPOSED SERVICE CHANGE'),
+    h('div', { class: 'pilot-heading' },
+      h('span', { class: 'action-panel-kicker' }, 'PROPOSED · EVIDENCE-LED PILOT'),
+      h('span', { class: 'pilot-duration' }, '14-DAY SETUP'),
+    ),
+    h('h3', { class: 'pilot-title' }, pilot.title),
     h('dl', { class: 'fields prevention-fields' },
-      h('dt', {}, 'Action'), h('dd', { class: 'action-copy' }, p.action),
-      h('dt', {}, 'Accountable owner'), h('dd', {}, p.owner_role),
-      h('dt', {}, 'Target deadline'), h('dd', {}, p.deadline_days == null ? 'Not stated' : `${p.deadline_days} days`),
-      h('dt', {}, 'Success measure'), h('dd', {}, p.success_metric),
-      h('dt', {}, 'Expected effect'), h('dd', {}, `${p.expected_effect} (qualitative)`),
-      h('dt', {}, 'Baseline repeat rate'), h('dd', { class: 'mono baseline-rate' }, pct(cluster.repeat_rate)),
+      h('dt', {}, 'Action'), h('dd', { class: 'action-copy' }, pilot.action),
+      h('dt', {}, 'Accountable owner'), h('dd', {}, pilot.owner),
+      h('dt', {}, 'Setup deadline'), h('dd', {}, `${pilot.deadline} days`),
+      h('dt', {}, 'Observed baseline'), h('dd', { class: 'mono baseline-rate' }, pilot.baseline),
+      h('dt', {}, 'Success measure'), h('dd', {}, pilot.success),
+      h('dt', {}, 'Expected effect'), h('dd', {}, `${pilot.expected} This is an operational hypothesis, not a forecast.`),
+      h('dt', {}, 'Guardrail'), h('dd', {}, pilot.guardrail),
+    ),
+    h('p', { class: 'pilot-baseline-note' }, pilot.baselineNote),
+    h('div', { class: 'pilot-actions' },
+      h('button', { class: 'btn small', type: 'button', onclick: () => downloadPilotBrief(cluster, leads, pilot) }, 'Download pilot brief'),
+      h('span', { class: 'pilot-note' }, 'Uses only measured, synthetic records.'),
+    ),
+    modelPlan && h('details', { class: 'model-analysis' },
+      h('summary', {}, 'View supplementary Gemini prevention proposal'),
+      h('p', {}, modelPlan.action),
+      h('p', {}, `Suggested owner: ${modelPlan.owner_role}. Deadline: ${modelPlan.deadline_days ?? 'not stated'} days. Success metric: ${modelPlan.success_metric}.`),
     ),
   );
 }
@@ -78,12 +134,13 @@ export function clusterView(id) {
   const c = analysis.clusters.find((x) => x.id === id);
   if (!c) return h('section', {}, caseLabel('NOT FOUND', 'NO MATCH'), h('h1', {}, 'No such case'), h('a', { href: '#/' }, 'Back to clusters'));
   const found = causes[c.id];
+  const leads = operationalDiagnosis(c, analysis.ping_pong_cases);
   return h('section', { 'aria-labelledby': 'title', class: 'cluster-page' },
     h('a', { class: 'breadcrumbs', href: '#/' }, h('span', { 'aria-hidden': 'true' }, '← '), 'All clusters'),
     h('div', { class: 'page-heading detail-heading' },
       caseLabel(`CLUSTER ${c.id}`, c.repeats ? 'RECURRING' : 'MONITOR'),
       h('h1', { id: 'title' }, c.label),
-      h('p', { class: 'lede' }, `${c.complaints} complaints in this cluster. Review the observed patterns, then treat each cause as a lead to verify against the cited case files.`),
+      h('p', { class: 'lede' }, `${c.complaints} complaints in this cluster. Follow the record from recurring signal to a verifiable service change.`),
     ),
     h('dl', { class: 'stats' },
       stat('Repeat rate', pct(c.repeat_rate), `${c.repeats} of ${c.complaints} complaints re-file a closed one`, c.repeats ? 'RECURRING' : null),
@@ -92,8 +149,8 @@ export function clusterView(id) {
       stat('Median days to close', days(c.median_days_to_close), `${c.open} still open`),
     ),
     h('h2', {}, 'Computed signals'), signalsTable(c), h('p', { class: 'note' }, 'A concentration is a clue about the underlying service-delivery issue, not proof of it.'),
-    h('h2', {}, 'Root cause hypotheses'), hypotheses(found),
-    h('h2', {}, 'Prevention action'), prevention(found, c),
+    h('h2', {}, 'What may be driving repeat complaints'), hypotheses(found, c),
+    h('h2', {}, 'Turn the diagnosis into a prevention pilot'), prevention(found, c, leads),
     c.what_if && h('h2', {}, 'How much is at stake'), whatIf(c),
     h('h2', {}, 'Closure remarks'),
     dataTable('Closure remarks used in this cluster', [{ label: 'Remark' }, { label: 'Closed', num: true }, { label: 'Re-filed', num: true }, { label: 'Re-filed share', num: true }],

@@ -5,9 +5,9 @@ Built for PromptWars x DevLinkHub (Hack2Skill). **All data is synthetic** (700 g
 
 ## What it does (mapped to the problem statement)
 
-- **Identify recurring grievance patterns**: clusters ranked by repeat rate; repeat complaints grouped by ward, department filed, closure remark, transfer count and category.
-- **Uncover underlying service-delivery issues**: per-cluster computed signals (filing days and hours, closure-day spikes, time to re-filing, dominant closure remark), closed-then-re-filed ticket pairs, and AI root-cause hypotheses that cite complaint IDs checked in code. Every ID opens the real complaint.
-- **Prevent complaints from recurring**: per-cluster prevention action with owner, deadline and success metric, plus the measured baseline repeat rate and its monthly trend (chart and table).
+- **Identify recurring grievance patterns**: clusters ranked by repeat rate; repeat complaints grouped by ward, department filed, closure remark, transfer count and category. The overview compares each cluster's volume and repeat rate against the district baseline.
+- **Uncover underlying service-delivery issues**: each cluster turns repeat closures and department handoffs into explicit operational hypotheses, shows the measured evidence, links the case IDs, and says what could disprove each lead. These are investigation leads, not asserted causes.
+- **Prevent complaints from recurring**: each cluster has a proposed 14-day pilot, accountable owner, observed baseline, a 30-day follow-up measure that waits for the cohort to mature, and a guardrail against premature closure. Recent tickets may not have a full 30-day observation window, so the brief explicitly requires a fully matured comparison baseline before scoring. Officers can download the plan as a Markdown brief.
 
 Headline metric: **repeat-complaint rate** = share of complaints re-filed by the same citizen, for the same issue and ward, within 30 days after an earlier one was closed (`pipeline/metrics.py`).
 
@@ -16,8 +16,8 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 | Piece | State |
 | --- | --- |
 | Dataset, metrics, clusters, computed signals, false-closure detection, ping-pong view | Built; computed offline and shipped as static JSON |
-| UI: loading screen, app shell, searchable complaint case files, clusters, patterns, false closures (with filters and CSV export), ping-pong, method page | Built |
-| Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**: outputs appear after you run it with a key. Until then the UI shows "awaiting analysis", never invented text. Resumable: each cluster is saved as it finishes and closure judgements after every batch, so a failed run keeps its progress |
+| UI: evidence-linked diagnosis, downloadable prevention pilots, sortable data tables, interactive cluster exposure map, complaint search, filters and CSV export | Built |
+| Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**. Cached Gemini analysis is optional; the demo still provides computed hypotheses and pilot templates without model output. Resumable: each cluster is saved as it finishes and closure judgements after every batch, so a failed run keeps its progress |
 | Eval (`pipeline/eval.py`) | Cluster match against planted causes runs now; citation precision runs once `causes.json` exists |
 | What-if ("how much is at stake" per cluster: share of all re-filings, city rate if none re-filed, avoidable vs the rest of the city) | Built; counterfactual arithmetic in `pipeline/analyze.py`, labelled as not a forecast |
 | Eval of closure judgements (`pipeline/eval.py`) | Precision and recall of "not addressed" against planted causes; runs once `closure_judgements.json` exists |
@@ -40,6 +40,8 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 
 - False closures can be filtered by category and ward and downloaded as a spreadsheet-safe CSV (formula characters are neutralised; Devanagari survives Excel). A complaint opened from any table now links along its chain: "closed, then re-filed as" and "re-filing of closed ticket".
 - Use **Find a complaint** or press **Ctrl+K** to search by ticket ID, complaint text, category, ward, or department. Complaint records load only when someone opens a ticket or starts a search.
+- The cluster detail is the diagnosis-to-action handoff: every hypothesis includes observed signals, real case links and a disconfirming check. Its pilot brief names an accountable owner, setup deadline, mature-cohort metric and an anti-gaming guardrail.
+- Evidence-led leads are rule-generated from the shipped computed analysis. They remain visible when optional Gemini files are absent and are never presented as causal proof.
 
 ## Architecture
 
@@ -49,6 +51,7 @@ data/ground_truth.json     planted causes; read only by pipeline/eval.py, never 
 pipeline/metrics.py        repeat rate, false closures, duplicates, ping-pong
 pipeline/analyze.py        clusters, signals, groupings -> data/outputs/analysis.json
 pipeline/llm_stages.py     Gemini S3-S6, validated and cached -> causes.json, closure_judgements.json
+src/lib/diagnostics.js     measured closure / handoff signals -> reviewable hypotheses and pilot plans
 pipeline/validate.py       strict validators (evidence IDs must exist, no invented percentages)
 pipeline/eval.py           planted vs found -> data/outputs/eval.json
 src/                       Vite + vanilla JS; reads static JSON, no runtime API calls
