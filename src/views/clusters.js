@@ -1,5 +1,6 @@
 import { h } from '../lib/dom.js';
 import { analysis } from '../lib/data.js';
+import { downloadDistrictBrief } from '../lib/briefing.js';
 import { pct } from '../lib/format.js';
 import { caseLabel, cell, clusterAtlas, dataTable, stat } from '../ui.js';
 
@@ -20,6 +21,29 @@ function challengePath(summary, lead) {
       h('p', {}, step.detail),
       h('a', { href: step.href, class: 'text-link' }, step.action, h('span', { 'aria-hidden': 'true' }, ' ↗')),
     ))),
+  );
+}
+
+function districtBriefing() {
+  const status = h('span', { class: 'sr', role: 'status', 'aria-live': 'polite' });
+  return h('aside', { class: 'district-briefing', 'aria-labelledby': 'district-brief-title' },
+    h('div', { class: 'briefing-mark', 'aria-hidden': 'true' },
+      h('span', {}, 'TR'),
+      h('span', { class: 'briefing-mark-line' }),
+    ),
+    h('div', { class: 'briefing-copy' },
+      h('span', { class: 'eyebrow' }, 'OFFICER BRIEF · GENERATED FROM THIS SNAPSHOT'),
+      h('h2', { id: 'district-brief-title' }, 'Carry the evidence into the next review.'),
+      h('p', {}, 'A concise district briefing with the top three repeat clusters, case-linked diagnostic leads, named owners, pilot measures, and safeguards.'),
+    ),
+    h('div', { class: 'briefing-action' },
+      h('button', { class: 'btn briefing-download', type: 'button', onclick: () => {
+        downloadDistrictBrief(analysis);
+        status.textContent = 'District briefing downloaded.';
+      } }, h('span', { 'aria-hidden': 'true' }, '↓'), ' Download district brief'),
+      h('span', { class: 'briefing-format' }, 'Markdown · synthetic data'),
+    ),
+    status,
   );
 }
 
@@ -74,6 +98,7 @@ export function clustersView() {
       stat('Bounced between departments', summary.ping_pong.bounced, `${pct(summary.ping_pong.share)} of complaints had 3 or more transfers`),
     ),
     challengePath(summary, lead),
+    districtBriefing(),
     clusterAtlas(clusters, summary.repeat_rate),
     h('h2', { class: 'section-title' }, 'Clusters ranked by repeat rate'),
     dataTable('Clusters ranked by repeat rate', [
