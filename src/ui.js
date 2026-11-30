@@ -77,7 +77,10 @@ let activeComplaintRequest = 0;
 export async function openComplaint(id) {
   const box = dialog();
   const request = ++activeComplaintRequest;
-  const header = h('div', { class: 'dhead' }, h('h2', { id: 'complaint-title' }, id), h('button', { class: 'btn small', type: 'button', autofocus: true, onclick: () => box.close() }, 'Close'));
+  const header = h('div', { class: 'dhead' },
+    h('div', { class: 'dialog-title-group' }, h('p', { class: 'dialog-kicker' }, 'TRP / SYNTHETIC EVIDENCE RECORD'), h('h2', { id: 'complaint-title' }, id)),
+    h('button', { class: 'btn small', type: 'button', autofocus: true, onclick: () => box.close() }, 'Close'),
+  );
   const content = h('div', { class: 'dialog-content' }, h('p', { class: 'loading-status', role: 'status' }, 'Loading complaint record…'));
   content.setAttribute('aria-busy', 'true');
   box.replaceChildren(header, content);
@@ -116,12 +119,27 @@ export async function openComplaint(id) {
     ['Closed', dateOnly(complaint.closed_at)],
     ['Closure remark', complaint.closure_remark ?? 'none'],
     ['Transfers', complaint.transfers],
-    refiledAs.has(id) && ['Closed, then re-filed as', idButton(refiledAs.get(id))],
-    refilingOf.has(id) && ['Re-filing of closed ticket', idButton(refilingOf.get(id))],
+  ].filter(Boolean);
+  const chain = [
+    refiledAs.has(id) && h('li', {}, h('span', { class: 'record-chain-label' }, 'Closed, then re-filed as'), idButton(refiledAs.get(id))),
+    refilingOf.has(id) && h('li', {}, h('span', { class: 'record-chain-label' }, 'Re-filing of closed ticket'), idButton(refilingOf.get(id))),
   ].filter(Boolean);
   content.replaceChildren(
-    h('blockquote', { lang: langTag(text, complaint.language) }, text),
-    h('dl', { class: 'fields' }, fields.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+    h('section', { class: 'record-statement', 'aria-labelledby': 'record-statement-title' },
+      h('p', { class: 'record-section-kicker' }, 'CITIZEN STATEMENT'),
+      h('h3', { id: 'record-statement-title' }, 'What was reported'),
+      h('blockquote', { lang: langTag(text, complaint.language) }, text),
+    ),
+    chain.length > 0 && h('section', { class: 'record-chain-panel', 'aria-labelledby': 'record-chain-title' },
+      h('p', { class: 'record-section-kicker' }, 'REPEAT TRAIL'),
+      h('h3', { id: 'record-chain-title' }, 'Related complaint records'),
+      h('ul', { class: 'record-chain' }, chain),
+    ),
+    h('section', { class: 'record-metadata', 'aria-labelledby': 'record-metadata-title' },
+      h('p', { class: 'record-section-kicker' }, 'RECORD DETAILS'),
+      h('h3', { id: 'record-metadata-title' }, 'Service and handling'),
+      h('dl', { class: 'fields record-fields' }, fields.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+    ),
   );
 }
 

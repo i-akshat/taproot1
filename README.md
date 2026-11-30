@@ -16,7 +16,7 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 | Piece | State |
 | --- | --- |
 | Dataset, metrics, clusters, computed signals, false-closure detection, ping-pong view | Built; computed offline and shipped as static JSON |
-| UI: responsive intelligence workspace, evidence-linked diagnosis, prevention-pilot and district-brief exports, sortable tables, interactive cluster exposure map, complaint search, closure/handoff filters and CSV exports | Built |
+| UI: responsive intelligence workspace, guided measure-to-monitor cluster pathway, evidence-linked diagnosis, prevention-pilot and district-brief exports, sortable tables, interactive cluster exposure map, complaint search, closure/handoff filters and CSV exports | Built |
 | Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**. Cached Gemini analysis is optional; the demo still provides computed hypotheses and pilot templates without model output. Resumable: each cluster is saved as it finishes and closure judgements after every batch, so a failed run keeps its progress |
 | Eval (`pipeline/eval.py`) | Cluster match against planted causes runs now; citation precision runs once `causes.json` exists |
 | What-if ("how much is at stake" per cluster: share of all re-filings, city rate if none re-filed, avoidable vs the rest of the city) | Built; counterfactual arithmetic in `pipeline/analyze.py`, labelled as not a forecast |
@@ -39,6 +39,7 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 - `python pipeline/report.py` writes `data/outputs/brief.md`, a one-page officer brief with the headline numbers, the top clusters, the what-if figures and, once generated, the labelled AI cause and prevention action.
 
 - False closures can be filtered by category and ward and downloaded as a spreadsheet-safe CSV (formula characters are neutralised; Devanagari survives Excel). A complaint opened from any table now links along its chain: "closed, then re-filed as" and "re-filing of closed ticket".
+- Cluster details provide a keyboard-accessible path from computed evidence through testable diagnosis and a named prevention pilot to monthly repeat-rate monitoring. Complaint dialogs separate the citizen statement, connected repeat records and handling metadata for faster evidence review.
 - Use **Find a complaint** or press **Ctrl+K** to search by ticket ID, complaint text, category, ward, or department. Complaint records load only when someone opens a ticket or starts a search.
 - The cluster detail is the diagnosis-to-action handoff: every hypothesis includes observed signals, real case links and a disconfirming check. Its pilot brief names an accountable owner, setup deadline, mature-cohort metric and an anti-gaming guardrail.
 - Evidence-led leads are rule-generated from the shipped computed analysis. They remain visible when optional Gemini files are absent and are never presented as causal proof.

@@ -55,6 +55,19 @@ document.querySelector('.skip').addEventListener('click', (event) => {
   event.preventDefault();
   main.focus();
 });
+main.addEventListener('click', (event) => {
+  const step = event.target.closest('[data-scroll-target]');
+  if (!step || !main.contains(step)) return;
+  const target = document.getElementById(step.dataset.scrollTarget);
+  if (!target) return;
+  main.querySelectorAll('[data-scroll-target]').forEach((button) => button.removeAttribute('aria-current'));
+  main.querySelectorAll('.cluster-page > h2[id]').forEach((heading) => heading.classList.remove('is-current'));
+  step.setAttribute('aria-current', 'step');
+  target.classList.add('is-current');
+  target.setAttribute('tabindex', '-1');
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+});
 addEventListener('hashchange', render);
 document.querySelector('#environment-status span:last-child').textContent = `${analysis.meta.complaints} cases · through ${analysis.meta.window.end}`;
 document.getElementById('sidebar-snapshot').textContent = `${analysis.meta.complaints} cases · ${analysis.meta.window.start} — ${analysis.meta.window.end}`;
