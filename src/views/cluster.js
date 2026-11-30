@@ -21,22 +21,38 @@ function signalsTable(c) {
 
 function hypotheses(found) {
   if (!found) return empty(`Root-cause hypotheses: ${NOT_RUN}`, 'AWAITING ANALYSIS');
-  return h('ol', { class: 'hyp' }, found.hypotheses.map((x) =>
+  const dropped = found.dropped_ids ?? 0;
+  return h('div', {},
+    dropped > 0 && h('p', { class: 'note' }, `The validator removed ${dropped} cited complaint ID${dropped === 1 ? '' : 's'} that ${dropped === 1 ? 'does' : 'do'} not exist in the data. Every ID shown below opens a real complaint.`),
+    h('ol', { class: 'hyp' }, found.hypotheses.map((x) =>
     h('li', {},
       h('p', {}, x.hypothesis),
       h('p', { class: 'meta' }, h('span', { class: 'mono' }, `confidence ${x.confidence.toFixed(2)}`), ' | cited: ', x.evidence_ids.map((id) => [idButton(id), ' '])),
-      h('p', { class: 'meta' }, 'Would be disproved by: ', x.what_would_disprove_it),
-      h('p', { class: 'meta' }, 'Self-critique: ', x.critique),
-    )));
+      x.what_would_disprove_it && h('p', { class: 'meta' }, 'Would be disproved by: ', x.what_would_disprove_it),
+      x.critique && h('p', { class: 'meta' }, 'Self-critique: ', x.critique),
+    ))));
+}
+
+function whatIf(c) {
+  const w = c.what_if;
+  if (!w) return null;
+  return h('div', {},
+    h('dl', { class: 'stats' },
+      stat('Share of all re-filings', pct(w.share_of_all_repeats), `${w.repeats} of the city's ${Math.round(w.repeats / (w.share_of_all_repeats || 1))} re-filings come from this cluster`),
+      stat('City repeat rate if none re-filed', pct(w.citywide_rate_at_ceiling), `now ${pct(w.citywide_rate_now)}; the ceiling, every closure in this cluster holding`),
+      stat('Re-filings avoidable vs the rest of the city', w.avoidable_vs_benchmark, `if this cluster re-filed at ${pct(w.benchmark_rate)}, the rate of all other complaints; city rate would be ${pct(w.citywide_rate_at_benchmark)}`),
+    ),
+    h('p', { class: 'note' }, 'Arithmetic on the recorded data, not a forecast: it shows how much of the problem sits here, not what any fix will achieve.'),
+  );
 }
 
 function prevention(found, cluster) {
-  if (!found) return empty(`Prevention action: ${NOT_RUN}`, 'AWAITING ANALYSIS');
-  const p = found.prevention;
+  const p = found?.prevention;
+  if (!p) return empty(`Prevention action: ${NOT_RUN}`, 'AWAITING ANALYSIS');
   return h('dl', { class: 'fields' },
     h('dt', {}, 'Action'), h('dd', {}, p.action),
     h('dt', {}, 'Owner'), h('dd', {}, p.owner_role),
-    h('dt', {}, 'Deadline'), h('dd', {}, `${p.deadline_days} days`),
+    h('dt', {}, 'Deadline'), h('dd', {}, p.deadline_days == null ? 'Not stated' : `${p.deadline_days} days`),
     h('dt', {}, 'Success metric'), h('dd', {}, p.success_metric),
     h('dt', {}, 'Expected effect'), h('dd', {}, `${p.expected_effect} (qualitative)`),
     h('dt', {}, 'Baseline repeat rate'), h('dd', { class: 'mono' }, pct(cluster.repeat_rate)),
@@ -60,6 +76,7 @@ export function clusterView(id) {
     h('h2', {}, 'Computed signals'), signalsTable(c), h('p', { class: 'note' }, 'A concentration is a clue about the underlying service-delivery issue, not proof of it.'),
     h('h2', {}, 'Root cause hypotheses'), hypotheses(found),
     h('h2', {}, 'Prevention action'), prevention(found, c),
+    c.what_if && h('h2', {}, 'How much is at stake'), whatIf(c),
     h('h2', {}, 'Closure remarks'),
     dataTable('Closure remarks used in this cluster', [{ label: 'Remark' }, { label: 'Closed', num: true }, { label: 'Re-filed', num: true }, { label: 'Re-filed share', num: true }],
       c.remarks.map((r) => h('tr', {}, cell(r.remark), cell(r.closed, true), cell(r.refiled, true), cell(pct(r.refile_rate), true)))),

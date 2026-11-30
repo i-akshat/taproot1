@@ -31,5 +31,6 @@
    "f1": 0.984
   }
  },
- "citation_precision": "causes.json not found: run llm_stages.py first"
+ "citation_precision": "causes.json not found: run llm_stages.py first",
+ "closure_judgement": "closure_judgements.json not found: run llm_stages.py --closures first"
 }

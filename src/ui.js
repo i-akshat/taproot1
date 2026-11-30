@@ -1,6 +1,6 @@
 import { h } from './lib/dom.js';
 import { langTag, dateOnly, pct } from './lib/format.js';
-import { loadComplaints } from './lib/data.js';
+import { analysis, loadComplaints } from './lib/data.js';
 
 export const idButton = (id) =>
   h('button', { class: 'id', type: 'button', 'aria-label': `Open complaint ${id}`, onclick: () => openComplaint(id) }, id);
@@ -29,6 +29,14 @@ export const empty = (text, tag = 'NO DATA') => h('div', { class: 'empty' }, h('
 
 const dialog = () => document.getElementById('complaint');
 
+// Closed-then-re-filed links, so an officer can walk a chain of tickets. The list is sorted fastest first; the first match wins.
+const refiledAs = new Map();
+const refilingOf = new Map();
+for (const r of analysis.false_closures) {
+  if (!refiledAs.has(r.id)) refiledAs.set(r.id, r.refiled_by);
+  if (!refilingOf.has(r.refiled_by)) refilingOf.set(r.refiled_by, r.id);
+}
+
 export async function openComplaint(id) {
   const box = dialog();
   const body = [h('div', { class: 'dhead' }, h('h2', { id: 'complaint-title' }, id), h('button', { class: 'btn small', type: 'button', autofocus: true, onclick: () => box.close() }, 'Close'))];
@@ -46,7 +54,9 @@ export async function openComplaint(id) {
       ['Closed', dateOnly(complaint.closed_at)],
       ['Closure remark', complaint.closure_remark ?? 'none'],
       ['Transfers', complaint.transfers],
-    ];
+      refiledAs.has(id) && ['Closed, then re-filed as', idButton(refiledAs.get(id))],
+      refilingOf.has(id) && ['Re-filing of closed ticket', idButton(refilingOf.get(id))],
+    ].filter(Boolean);
     body.push(
       h('blockquote', { lang: langTag(complaint.text, complaint.language) }, complaint.text),
       h('dl', { class: 'fields' }, fields.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),

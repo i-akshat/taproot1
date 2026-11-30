@@ -33,6 +33,6 @@ export function methodView() {
       h('li', {}, 'Strict JSON only, schema-validated, one retry on failure.'),
       h('li', {}, 'Temperature 0 for judging, 0.3 for reasoning.'),
       h('li', {}, 'Outputs are cached as static JSON, so the demo never depends on a live API.'),
-      h('li', {}, 'Projections would be labelled estimate; none are shown.')),
+      h('li', {}, 'No forecasts: the "how much is at stake" figures are counterfactual arithmetic on recorded data and are labelled as such.')),
   );
 }

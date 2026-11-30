@@ -1,0 +1,28 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python pipeline/generate_data.py --out /tmp/taproot-data
+      - run: pytest
+      - run: python pipeline/analyze.py data/raw.json /tmp/analysis.json && cmp /tmp/analysis.json data/outputs/analysis.json
+      - run: python pipeline/llm_stages.py --dry-run > /dev/null
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

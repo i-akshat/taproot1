@@ -176,3 +176,14 @@ def test_summary_is_json_serialisable_and_consistent():
     assert s["complaints"] == 700
     assert abs(s["repeats"] / 700 - s["repeat_rate"]) < 1e-3
     assert 0 < s["false_closure_rate"] < 1
+
+
+def test_closure_judgement_scores_against_planted_causes():
+    import eval as ev
+
+    flagged = [{"id": "G-1"}, {"id": "G-2"}, {"id": "G-3"}, {"id": "G-4"}]
+    labels = {"G-1": "C1", "G-2": "C1", "G-3": "NONE", "G-4": "C2"}
+    verdicts = {"G-1": {"addressed": False}, "G-2": {"addressed": True}, "G-3": {"addressed": False}}  # G-4 never judged
+    out = ev.judgement_scores(verdicts, flagged, labels)
+    assert out == {"judged": 3, "judged_not_addressed": 2, "planted_among_judged": 2, "precision": 0.5, "recall": 0.5}
+    assert ev.judgement_scores({}, flagged, labels)["precision"] == 0.0

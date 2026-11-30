@@ -137,6 +137,28 @@ def build_clusters(complaints: list[dict]) -> list[dict]:
     return built
 
 
+def what_if(complaints: list[dict], cluster: dict, repeat_ids: set[str]) -> dict:
+    """Counterfactual arithmetic for one cluster. Not a forecast: nothing here predicts what a fix would achieve.
+
+    ceiling:   every re-filing in the cluster disappears (the closures had held).
+    benchmark: the cluster re-files at the rate of all complaints outside it.
+    """
+    members = {c["id"] for c in cluster_members(complaints, cluster)}
+    total, n, size = len(complaints), len(repeat_ids & members), len(members)
+    outside = total - size
+    bench = (len(repeat_ids) - n) / outside if outside else 0.0
+    avoidable = max(0, n - round(bench * size))
+    return {
+        "repeats": n,
+        "share_of_all_repeats": _rate(n, len(repeat_ids)),
+        "benchmark_rate": round(bench, 4),
+        "avoidable_vs_benchmark": avoidable,
+        "citywide_rate_now": _rate(len(repeat_ids), total),
+        "citywide_rate_at_ceiling": _rate(len(repeat_ids) - n, total),
+        "citywide_rate_at_benchmark": _rate(len(repeat_ids) - avoidable, total),
+    }
+
+
 def ping_pong_cases(complaints: list[dict], as_of: str) -> list[dict]:
     cases = []
     for c in complaints:
@@ -167,10 +189,14 @@ def analyze(raw: dict) -> dict:
     complaints = raw["complaints"]
     window = raw["meta"]["window"]
     as_of = f"{window['end']}T23:59+05:30"
+    clusters = build_clusters(complaints)
+    repeat_ids = set(refile_map(complaints))
+    for cluster in clusters:
+        cluster["what_if"] = what_if(complaints, cluster, repeat_ids)
     return {
         "meta": {"synthetic": True, "window": window, "complaints": len(complaints), "generator": "pipeline/analyze.py"},
         "summary": metrics.summary(complaints),
-        "clusters": build_clusters(complaints),
+        "clusters": clusters,
         "groupings": {dim: metrics.group_repeat_rates(complaints, dim, GROUPING_MIN_SIZE) for dim in metrics.GROUP_DIMENSIONS},
         "false_closures": false_closure_rows(complaints),
         "ping_pong_cases": ping_pong_cases(complaints, as_of),

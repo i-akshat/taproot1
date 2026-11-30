@@ -1,4 +1,5 @@
 import analysis from '../../data/outputs/analysis.json';
+import { cleanCauses, cleanJudgements } from './safe.js';
 
 const optional = import.meta.glob('../../data/outputs/{causes,closure_judgements}.json', {
   eager: true,
@@ -6,8 +7,8 @@ const optional = import.meta.glob('../../data/outputs/{causes,closure_judgements
 });
 
 export { analysis };
-export const causes = optional['../../data/outputs/causes.json'] ?? {};
-export const judgements = optional['../../data/outputs/closure_judgements.json'] ?? {};
+export const causes = cleanCauses(optional['../../data/outputs/causes.json']);
+export const judgements = cleanJudgements(optional['../../data/outputs/closure_judgements.json']);
 
 let complaintIndex;
 

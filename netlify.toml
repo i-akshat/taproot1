@@ -2,6 +2,10 @@
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  # Vite 7 needs Node 20.19+. Set here so the deploy does not depend on .nvmrc, which a web upload drops.
+  NODE_VERSION = "22"
+
 [[headers]]
   for = "/*"
   [headers.values]

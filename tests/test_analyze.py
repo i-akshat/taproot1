@@ -128,3 +128,26 @@ def test_signals_capture_when_and_how_complaints_arrive():
     assert s["hour_window"] == "06:00-08:00" and s["hour_window_share"] == 1.0
     assert s["closed_day_14_16_share"] == 1.0 and s["median_days_to_refile"] is None
     assert s["multi_filer_share"] == 1.0 and s["top_remark"]["share"] == 1.0
+
+
+def test_what_if_is_consistent_arithmetic_on_a_small_fixture():
+    items = fixture()
+    analysis = analyze.analyze({"complaints": items, "meta": {"window": {"start": "2026-09-01", "end": "2026-09-30"}}})
+    w = analysis["clusters"][0]["what_if"]
+    assert w["repeats"] == 2 and w["share_of_all_repeats"] == 1.0
+    assert w["citywide_rate_now"] == 0.2 and w["citywide_rate_at_ceiling"] == 0.0
+    assert w["benchmark_rate"] == 0.0 and w["avoidable_vs_benchmark"] == 2
+
+
+def test_what_if_on_the_shipped_data_never_exceeds_the_ceiling_or_the_cluster():
+    analysis = analyze.analyze(json.loads(RAW.read_text(encoding="utf-8")))
+    for c in analysis["clusters"]:
+        w = c["what_if"]
+        assert w["repeats"] == c["repeats"]
+        assert 0 <= w["avoidable_vs_benchmark"] <= c["repeats"]
+        assert w["citywide_rate_at_ceiling"] <= w["citywide_rate_at_benchmark"] <= w["citywide_rate_now"]
+
+
+def test_shipped_analysis_json_is_exactly_what_the_pipeline_produces():
+    shipped = json.loads((RAW.parent / "outputs" / "analysis.json").read_text(encoding="utf-8"))
+    assert analyze.analyze(json.loads(RAW.read_text(encoding="utf-8"))) == shipped, "run: python pipeline/analyze.py"

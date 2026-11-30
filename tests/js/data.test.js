@@ -29,6 +29,13 @@ describe('analysis.json integrity', () => {
     expect(JSON.stringify(analysis)).not.toContain('ground_truth');
     expect(analysis.meta.synthetic).toBe(true);
   });
+  it('what-if figures agree with the cluster they describe', () => {
+    for (const c of analysis.clusters) {
+      expect(c.what_if.repeats).toBe(c.repeats);
+      expect(c.what_if.avoidable_vs_benchmark).toBeLessThanOrEqual(c.repeats);
+      expect(c.what_if.citywide_rate_at_ceiling).toBeLessThanOrEqual(c.what_if.citywide_rate_now);
+    }
+  });
   it('false-closure count matches the summary', () => {
     expect(analysis.false_closures.length).toBe(analysis.summary.false_closures);
   });

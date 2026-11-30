@@ -50,6 +50,23 @@ def citation_precision(causes: dict, matches: dict, labels: dict[str, str]) -> d
     return out
 
 
+def judgement_scores(judgements: dict, false_closures: list[dict], labels: dict[str, str]) -> dict:
+    """Score S6. A closure that sits on a planted cause really was not fixed, so 'addressed: false' should land there.
+
+    precision: of closures judged not addressed, the share whose complaint has a planted cause.
+    recall:    of flagged closures with a planted cause, the share judged not addressed.
+    """
+    judged = [f["id"] for f in false_closures if f["id"] in judgements]
+    not_addressed = [i for i in judged if not judgements[i]["addressed"]]
+    planted = [i for i in judged if labels.get(i, "NONE") != "NONE"]
+    hit = sum(1 for i in not_addressed if labels.get(i, "NONE") != "NONE")
+    return {
+        "judged": len(judged), "judged_not_addressed": len(not_addressed), "planted_among_judged": len(planted),
+        "precision": round(hit / len(not_addressed), 3) if not_addressed else 0.0,
+        "recall": round(hit / len(planted), 3) if planted else 0.0,
+    }
+
+
 def main() -> None:
     truth = json.loads(Path("data/ground_truth.json").read_text(encoding="utf-8"))
     complaints = metrics.load_complaints("data/raw.json")
@@ -61,6 +78,11 @@ def main() -> None:
         report["citation_precision"] = citation_precision(json.loads(causes_path.read_text(encoding="utf-8")), matches, truth["labels"])
     else:
         report["citation_precision"] = "causes.json not found: run llm_stages.py first"
+    judgements_path = OUT / "closure_judgements.json"
+    if judgements_path.exists():
+        report["closure_judgement"] = judgement_scores(json.loads(judgements_path.read_text(encoding="utf-8")), analysis["false_closures"], truth["labels"])
+    else:
+        report["closure_judgement"] = "closure_judgements.json not found: run llm_stages.py --closures first"
     (OUT / "eval.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=1))
 

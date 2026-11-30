@@ -1,4 +1,5 @@
 import './style.css';
+import { h } from './lib/dom.js';
 import { analysis, loadComplaints } from './lib/data.js';
 import { clustersView } from './views/clusters.js';
 import { clusterView } from './views/cluster.js';
@@ -6,7 +7,7 @@ import { patternsView } from './views/patterns.js';
 import { closuresView } from './views/closures.js';
 import { pingPongView } from './views/pingpong.js';
 import { methodView } from './views/method.js';
-import { calm, countUp } from './ui.js';
+import { calm, caseLabel, countUp } from './ui.js';
 
 const routes = { '': clustersView, patterns: patternsView, closures: closuresView, pingpong: pingPongView, method: methodView, cluster: clusterView };
 const main = document.getElementById('main');
@@ -16,7 +17,15 @@ const AUTO_ENTER_MS = 1600;
 function render() {
   const [route = '', arg] = location.hash.replace(/^#\/?/, '').split('/');
   const view = routes[route] ?? clustersView;
-  const page = view(arg);
+  let page;
+  try {
+    page = view(arg);
+  } catch (error) {
+    // One broken view must never leave a blank screen: say what happened and offer a way out.
+    console.error(error);
+    page = h('section', {}, caseLabel('ERROR', 'DISPLAY ERROR'), h('h1', {}, 'This page could not be shown'),
+      h('p', { class: 'lede' }, 'Something in the data for this view is malformed. The other pages still work.'), h('a', { href: '#/' }, 'Back to clusters'));
+  }
   [...page.children].forEach((child, i) => child.style.setProperty('--i', Math.min(i, 9)));
   main.replaceChildren(page);
   countUp(main);

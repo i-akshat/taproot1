@@ -17,9 +17,28 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 | --- | --- |
 | Dataset, metrics, clusters, computed signals, false-closure detection, ping-pong view | Built; computed offline and shipped as static JSON |
 | UI: loading screen, app shell, clusters, case files, patterns, false closures (with filter), ping-pong, method page, complaint viewer | Built |
-| Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**: outputs appear after you run it with a key. Until then the UI shows "awaiting analysis", never invented text |
+| Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**: outputs appear after you run it with a key. Until then the UI shows "awaiting analysis", never invented text. Resumable: each cluster is saved as it finishes and closure judgements after every batch, so a failed run keeps its progress |
 | Eval (`pipeline/eval.py`) | Cluster match against planted causes runs now; citation precision runs once `causes.json` exists |
-| S1 classify, embeddings, what-if estimate, live mode | Not built |
+| What-if ("how much is at stake" per cluster: share of all re-filings, city rate if none re-filed, avoidable vs the rest of the city) | Built; counterfactual arithmetic in `pipeline/analyze.py`, labelled as not a forecast |
+| Eval of closure judgements (`pipeline/eval.py`) | Precision and recall of "not addressed" against planted causes; runs once `closure_judgements.json` exists |
+| S1 classify, embeddings, live mode | Not built |
+
+### Hardening (this round)
+
+- Validators match evidence IDs case- and whitespace-insensitively, collapse duplicate hypotheses, cap text length, and reject every spelling of an invented percentage (`%`, `percent`, `per cent`).
+- `llm_stages.py` combines root-cause generation and adversarial self-critique into one evidence-bearing call per cluster, then makes one compact prevention call. This removes the former second full-sample prompt per cluster (15 fewer calls for the shipped 15 clusters) without removing the critique step. Output is capped at 4,096 tokens.
+- Cache fingerprints include the exact sampled complaint text, computed cluster facts, prompt revision and selected Gemini model. Legacy caches without fingerprints are retained to avoid surprise API spend; use `--force` to regenerate them deliberately.
+- Blocked, truncated (`MAX_TOKENS`) and empty Gemini replies are treated as retryable errors, `Retry-After` is honoured, and caches are written atomically; a corrupt cache gives a readable message.
+- The UI reads `causes.json` and `closure_judgements.json` through `src/lib/safe.js`, so one malformed entry shows "awaiting analysis" instead of breaking the page; any view that throws shows an error panel instead of a blank screen.
+
+- Prompts include each cluster's computed facts (filing-day and hour concentration, day-14-to-16 closures, top closure remark) as clues. Complaint text is flattened to one line, capped at 500 characters, and the prompt tells the model it is untrusted data, so a hostile complaint cannot fake rows or give orders.
+- `llm_stages.py --only` rejects unknown cluster ids, and `--dry-run` prints a rough call and token estimate before you spend quota.
+- CI checks that the shipped `analysis.json` is exactly what the pipeline regenerates, and that the dry run works.
+
+- Cached Gemini answers carry a fingerprint of the data they were made from. If the data or cluster changes, `llm_stages.py` regenerates that cluster instead of silently keeping a stale answer.
+- `python pipeline/report.py` writes `data/outputs/brief.md`, a one-page officer brief with the headline numbers, the top clusters, the what-if figures and, once generated, the labelled AI cause and prevention action.
+
+- False closures can be filtered by category and ward and downloaded as a spreadsheet-safe CSV (formula characters are neutralised; Devanagari survives Excel). A complaint opened from any table now links along its chain: "closed, then re-filed as" and "re-filing of closed ticket".
 
 ## Architecture
 
@@ -41,9 +60,10 @@ pip install -r requirements-dev.txt && pytest          # Python tests
 npm install && npm test && npm run lint                # JS tests, lint
 python pipeline/analyze.py                             # regenerate analysis.json
 python pipeline/eval.py                                # planted vs found
+python pipeline/report.py                              # one-page officer brief -> data/outputs/brief.md
 export GEMINI_API_KEY=... GEMINI_MODEL=...             # model name from AI Studio
 python pipeline/llm_stages.py --dry-run                # see what would be sent, no calls
-python pipeline/llm_stages.py                          # S3-S5 (cached; --only C01, --force)
+python pipeline/llm_stages.py                          # root causes + self-critique + prevention (cached; --only C01, --force)
 python pipeline/llm_stages.py --closures               # S6
 npm run dev
 python scripts/preflight.py                           # hard-rule check before EVERY submission attempt
