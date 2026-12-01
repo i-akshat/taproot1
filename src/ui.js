@@ -58,9 +58,9 @@ export function dataTable(caption, headers, rows) {
 export const cell = (content, num = false, cls = '') => h('td', { class: `${num ? 'num ' : ''}${cls}`.trim() }, content);
 
 export const stat = (label, value, note, flag) =>
-  h('div', { class: 'stat' }, h('dt', {}, label), h('dd', {}, h('span', { class: flag ? 'big alert' : 'big' }, h('span', { 'aria-hidden': 'true', 'data-count': String(value) }, value), h('span', { class: 'sr' }, value)), flag && h('span', { class: 'chip' }, flag)), h('dd', { class: 'note' }, note));
+  h('div', { class: 'stat' }, h('dt', {}, label), h('dd', {}, h('span', { class: flag ? 'big alert' : 'big' }, value), flag && h('span', { class: 'chip' }, flag)), h('dd', { class: 'note' }, note));
 
-export const empty = (text, tag = 'NO DATA') => h('div', { class: 'empty' }, h('span', { class: 'chip' }, tag), h('p', {}, text));
+export const empty = (text, tag = 'No data') => h('div', { class: 'empty' }, h('span', { class: 'chip' }, tag), h('p', {}, text));
 
 const dialog = () => document.getElementById('complaint');
 
@@ -78,7 +78,7 @@ export async function openComplaint(id) {
   const box = dialog();
   const request = ++activeComplaintRequest;
   const header = h('div', { class: 'dhead' },
-    h('div', { class: 'dialog-title-group' }, h('p', { class: 'dialog-kicker' }, 'TRP / SYNTHETIC EVIDENCE RECORD'), h('h2', { id: 'complaint-title' }, id)),
+    h('div', { class: 'dialog-title-group' }, h('p', { class: 'dialog-kicker' }, 'Synthetic evidence record'), h('h2', { id: 'complaint-title' }, id)),
     h('button', { class: 'btn small', type: 'button', autofocus: true, onclick: () => box.close() }, 'Close'),
   );
   const content = h('div', { class: 'dialog-content' }, h('p', { class: 'loading-status', role: 'status' }, 'Loading complaint record…'));
@@ -94,7 +94,7 @@ export async function openComplaint(id) {
     if (request !== activeComplaintRequest) return;
     content.removeAttribute('aria-busy');
     content.replaceChildren(
-      empty('The complaint record could not be loaded. Try again.', 'LOAD ERROR'),
+      empty('The complaint record could not be loaded. Try again.', 'Load error'),
       h('button', { class: 'btn small', type: 'button', onclick: () => openComplaint(id) }, 'Try again'),
     );
     return;
@@ -126,17 +126,17 @@ export async function openComplaint(id) {
   ].filter(Boolean);
   content.replaceChildren(
     h('section', { class: 'record-statement', 'aria-labelledby': 'record-statement-title' },
-      h('p', { class: 'record-section-kicker' }, 'CITIZEN STATEMENT'),
+      h('p', { class: 'record-section-kicker' }, 'Citizen statement'),
       h('h3', { id: 'record-statement-title' }, 'What was reported'),
       h('blockquote', { lang: langTag(text, complaint.language) }, text),
     ),
     chain.length > 0 && h('section', { class: 'record-chain-panel', 'aria-labelledby': 'record-chain-title' },
-      h('p', { class: 'record-section-kicker' }, 'REPEAT TRAIL'),
+      h('p', { class: 'record-section-kicker' }, 'Repeat trail'),
       h('h3', { id: 'record-chain-title' }, 'Related complaint records'),
       h('ul', { class: 'record-chain' }, chain),
     ),
     h('section', { class: 'record-metadata', 'aria-labelledby': 'record-metadata-title' },
-      h('p', { class: 'record-section-kicker' }, 'RECORD DETAILS'),
+      h('p', { class: 'record-section-kicker' }, 'Record details'),
       h('h3', { id: 'record-metadata-title' }, 'Service and handling'),
       h('dl', { class: 'fields record-fields' }, fields.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
     ),
@@ -283,23 +283,3 @@ export function clusterAtlas(clusters, districtRate) {
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export { calm };
-
-/** Count headline numbers up from zero. The real value is always in the visually hidden text beside it. */
-export function countUp(root) {
-  if (calm()) return;
-  root.querySelectorAll('[data-count]').forEach((el) => {
-    const target = el.dataset.count;
-    const match = /^([\d.]+)(.*)$/.exec(target);
-    if (!match) return;
-    const end = parseFloat(match[1]);
-    const decimals = (match[1].split('.')[1] ?? '').length;
-    const began = performance.now();
-    el.textContent = `${(0).toFixed(decimals)}${match[2]}`;
-    const tick = (now) => {
-      const t = Math.min((now - began) / 800, 1);
-      el.textContent = t < 1 ? `${(end * (1 - (1 - t) ** 3)).toFixed(decimals)}${match[2]}` : target;
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-}

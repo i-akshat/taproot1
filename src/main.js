@@ -7,7 +7,8 @@ import { patternsView } from './views/patterns.js';
 import { closuresView } from './views/closures.js';
 import { pingPongView } from './views/pingpong.js';
 import { methodView } from './views/method.js';
-import { caseLabel, countUp, openComplaint } from './ui.js';
+import { caseLabel, openComplaint } from './ui.js';
+import { hydrateReturnStrips } from './lib/return-strip.js';
 import { setupComplaintSearch } from './search.js';
 
 const routes = { '': clustersView, patterns: patternsView, closures: closuresView, pingpong: pingPongView, method: methodView, cluster: clusterView };
@@ -37,7 +38,7 @@ function render() {
   }
   [...page.children].forEach((child, i) => child.style.setProperty('--delay', `${Math.min(i, 9) * 45}ms`));
   main.replaceChildren(page);
-  countUp(main);
+  hydrateReturnStrips(main);
   const pageTitle = main.querySelector('h1')?.textContent ?? 'District overview';
   document.title = `${pageTitle} | Taproot`;
   document.getElementById('workspace-title').textContent = pageTitle;
@@ -56,20 +57,17 @@ document.querySelector('.skip').addEventListener('click', (event) => {
   main.focus();
 });
 main.addEventListener('click', (event) => {
-  const step = event.target.closest('[data-scroll-target]');
-  if (!step || !main.contains(step)) return;
-  const target = document.getElementById(step.dataset.scrollTarget);
-  if (!target) return;
-  main.querySelectorAll('[data-scroll-target]').forEach((button) => button.removeAttribute('aria-current'));
-  main.querySelectorAll('.cluster-page > h2[id]').forEach((heading) => heading.classList.remove('is-current'));
-  step.setAttribute('aria-current', 'step');
-  target.classList.add('is-current');
-  target.setAttribute('tabindex', '-1');
-  target.focus({ preventScroll: true });
-  target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  const mark = event.target.closest('[data-complaint-id]');
+  if (mark && main.contains(mark)) openComplaint(mark.dataset.complaintId);
+});
+main.addEventListener('keydown', (event) => {
+  const mark = event.target.closest('[data-complaint-id]');
+  if (!mark || !main.contains(mark) || (event.key !== 'Enter' && event.key !== ' ')) return;
+  event.preventDefault();
+  openComplaint(mark.dataset.complaintId);
 });
 addEventListener('hashchange', render);
-document.querySelector('#environment-status span:last-child').textContent = `${analysis.meta.complaints} cases · through ${analysis.meta.window.end}`;
+document.querySelector('#environment-status span:last-child').textContent = `Synthetic data · ${analysis.meta.complaints} cases · through ${analysis.meta.window.end}`;
 document.getElementById('sidebar-snapshot').textContent = `${analysis.meta.complaints} cases · ${analysis.meta.window.start} — ${analysis.meta.window.end}`;
 
 setupComplaintSearch(openComplaint);

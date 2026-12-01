@@ -7,7 +7,7 @@ import { caseLabel, cell, dataTable, empty, idButton, stat } from '../ui.js';
 function verdict(id) {
   const j = judgements[id];
   if (!j) return 'Not yet judged';
-  return j.addressed ? `Remark addressed it: ${j.reason}` : h('span', {}, h('span', { class: 'chip' }, 'FALSE CLOSURE'), ` Remark did not address it: ${j.reason}`);
+  return j.addressed ? `Remark addressed it: ${j.reason}` : h('span', {}, h('span', { class: 'chip' }, 'Returned after closure'), ` Remark did not address it: ${j.reason}`);
 }
 
 function verdictText(id) {
@@ -53,12 +53,12 @@ export function closuresView() {
       h('p', { class: 'lede' }, `${all.length} closed records were followed by a same-citizen, same-issue, same-ward filing within 30 days. Treat each link as a review candidate, then inspect both records.`),
     ),
     h('dl', { class: 'stats closure-stats' },
-      stat('Re-filed closed records', all.length, 'Each row links the original ticket to its later filing.', 'REVIEW QUEUE'),
+      stat('Re-filed closed records', all.length, 'Each row links the original ticket to its later filing.', 'Review queue'),
       stat('Share of closed tickets', pct(analysis.summary.false_closure_rate), `${analysis.summary.closed} closed records in the snapshot`),
       stat('Categories represented', new Set(all.map((row) => row.category)).size, 'Distinct issue categories in this review queue.'),
     ),
     h('div', { class: 'filter-panel' },
-      h('div', { class: 'filter-panel-intro' }, h('span', { class: 'eyebrow' }, 'REVIEW CONTROLS'), h('p', {}, 'Narrow by category or ward, then export the current set.')),
+      h('div', { class: 'filter-panel-intro' }, h('span', { class: 'eyebrow' }, 'Review controls'), h('p', {}, 'Narrow by category or ward, then export the current set.')),
       h('div', { class: 'filters' }, h('label', { for: 'cat' }, 'Category'), select, h('label', { for: 'ward' }, 'Ward'), wardSelect,
         h('button', { class: 'btn btn-quiet small', type: 'button', onclick: () => { select.value = ''; wardSelect.value = ''; show(); } }, 'Reset'),
         h('button', { class: 'btn small', type: 'button', onclick: exportCsv, 'aria-label': 'Download the filtered false closure records as CSV' }, 'Download CSV')),

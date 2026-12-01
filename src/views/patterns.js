@@ -48,7 +48,7 @@ export function patternsView() {
       h('p', { class: 'lede' }, 'Compare repeat rates across wards, departments, closure remarks, transfer counts, and categories. A higher rate shows where to investigate first.'),
     ),
     h('div', { class: 'explorer-panel' },
-      h('div', { class: 'panel-heading' }, h('div', {}, h('span', { class: 'eyebrow' }, 'BREAKDOWN'), h('h2', {}, 'Choose a lens')),
+      h('div', { class: 'panel-heading' }, h('div', {}, h('span', { class: 'eyebrow' }, 'Breakdown'), h('h2', {}, 'Choose a lens')),
         h('p', { class: 'panel-note' }, 'Only groups with five or more complaints are included.')),
       h('div', { class: 'tabs', role: 'group', 'aria-label': 'Group repeat complaints by' }, buttons),
       insights,

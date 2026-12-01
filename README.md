@@ -5,7 +5,7 @@ Built for PromptWars x DevLinkHub (Hack2Skill). **All data is synthetic** (700 g
 
 ## What it does (mapped to the problem statement)
 
-- **Identify recurring grievance patterns**: clusters ranked by repeat rate; repeat complaints grouped by ward, department filed, closure remark, transfer count and category. The overview compares each cluster's volume and repeat rate against the district baseline.
+- **Identify recurring grievance patterns**: the overview opens on the district repeat count and three case-linked return timelines. Clusters rank by repeat rate; the patterns view compares wards, departments filed, closure remarks, transfer counts, and categories.
 - **Uncover underlying service-delivery issues**: each cluster turns repeat closures and department handoffs into explicit operational hypotheses, shows the measured evidence, links the case IDs, and says what could disprove each lead. These are investigation leads, not asserted causes.
 - **Prevent complaints from recurring**: each cluster has a proposed 14-day pilot, accountable owner, observed baseline, a 30-day follow-up measure that waits for the cohort to mature, and a guardrail against premature closure. Recent tickets may not have a full 30-day observation window, so the brief explicitly requires a fully matured comparison baseline before scoring. Officers can download the plan as a Markdown brief.
 
@@ -16,7 +16,7 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 | Piece | State |
 | --- | --- |
 | Dataset, metrics, clusters, computed signals, false-closure detection, ping-pong view | Built; computed offline and shipped as static JSON |
-| UI: responsive intelligence workspace, guided measure-to-monitor cluster pathway, evidence-linked diagnosis, prevention-pilot and district-brief exports, sortable tables, interactive cluster exposure map, complaint search, closure/handoff filters and CSV exports | Built |
+| UI: responsive case-file workspace, interactive complaint return timelines, evidence-linked diagnosis, prevention-pilot and district-brief exports, sortable tables, complaint search, closure/handoff filters and CSV exports | Built |
 | Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**. Cached Gemini analysis is optional; the demo still provides computed hypotheses and pilot templates without model output. Resumable: each cluster is saved as it finishes and closure judgements after every batch, so a failed run keeps its progress |
 | Eval (`pipeline/eval.py`) | Cluster match against planted causes runs now; citation precision runs once `causes.json` exists |
 | What-if ("how much is at stake" per cluster: share of all re-filings, city rate if none re-filed, avoidable vs the rest of the city) | Built; counterfactual arithmetic in `pipeline/analyze.py`, labelled as not a forecast |
@@ -39,8 +39,8 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 - `python pipeline/report.py` writes `data/outputs/brief.md`, a one-page officer brief with the headline numbers, the top clusters, the what-if figures and, once generated, the labelled AI cause and prevention action.
 
 - False closures can be filtered by category and ward and downloaded as a spreadsheet-safe CSV (formula characters are neutralised; Devanagari survives Excel). A complaint opened from any table now links along its chain: "closed, then re-filed as" and "re-filing of closed ticket".
-- Cluster details provide a keyboard-accessible path from computed evidence through testable diagnosis and a named prevention pilot to monthly repeat-rate monitoring. Complaint dialogs separate the citizen statement, connected repeat records and handling metadata for faster evidence review.
-- Use **Find a complaint** or press **Ctrl+K** to search by ticket ID, complaint text, category, ward, or department. Complaint records load only when someone opens a ticket or starts a search.
+- The overview opens on three complaint-return timelines. Each filing is a keyboard-accessible case mark; returned complaints use the red mark and selected closure-to-refiling pairs draw a red hook. Cluster details filter the timeline by filing month and show its linked pairs beside the visualization.
+- Complaint dialogs separate the citizen statement, connected repeat records, and handling metadata. **Find a complaint** or **Ctrl+K** searches ticket ID, complaint text, category, ward, or department. The raw synthetic records load for a timeline, search, or opened complaint, then stay cached for the session.
 - The cluster detail is the diagnosis-to-action handoff: every hypothesis includes observed signals, real case links and a disconfirming check. Its pilot brief names an accountable owner, setup deadline, mature-cohort metric and an anti-gaming guardrail.
 - Evidence-led leads are rule-generated from the shipped computed analysis. They remain visible when optional Gemini files are absent and are never presented as causal proof.
 
@@ -53,6 +53,7 @@ pipeline/metrics.py        repeat rate, false closures, duplicates, ping-pong
 pipeline/analyze.py        clusters, signals, groupings -> data/outputs/analysis.json
 pipeline/llm_stages.py     Gemini S3-S6, validated and cached -> causes.json, closure_judgements.json
 src/lib/diagnostics.js     measured closure / handoff signals -> reviewable hypotheses and pilot plans
+src/lib/return-strip.js    complaint-by-complaint filing and closure-to-refile timelines
 pipeline/validate.py       strict validators (evidence IDs must exist, no invented percentages)
 pipeline/eval.py           planted vs found -> data/outputs/eval.json
 src/                       Vite + vanilla JS; reads static JSON, no runtime API calls
@@ -76,4 +77,4 @@ python scripts/preflight.py                           # hard-rule check before E
 
 ## Security and accessibility
 
-Complaint text is rendered only through text nodes (`src/lib/dom.js`), never `innerHTML`. CSP and security headers are in `netlify.toml`. `.env` is git-ignored; `.env.example` is committed; the key is read only by the offline script. Semantic landmarks, skip link, visible focus, keyboard navigation, native `<dialog>`, `lang` on complaint text (`hi` for Devanagari), a table alongside every figure, status never shown by colour alone, reduced motion respected. Palette contrast on paper: ink 15.2:1, slate 5.1:1, oxblood 5.7:1.
+Complaint text is rendered only through text nodes (`src/lib/dom.js`), never `innerHTML`. CSP and security headers are in `netlify.toml`. `.env` is git-ignored; `.env.example` is committed; the key is read only by the offline script. Semantic landmarks, skip link, visible focus, keyboard navigation, native `<dialog>`, `lang` on complaint text (`hi` for Devanagari), a table alongside every figure, status never shown by colour alone, and reduced motion support are included. The interface uses ink, paper, blue action links, and red return evidence; status shapes and labels supplement color.

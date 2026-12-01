@@ -2,6 +2,7 @@ import { h } from '../lib/dom.js';
 import { analysis, causes } from '../lib/data.js';
 import { operationalDiagnosis, preventionPilot } from '../lib/diagnostics.js';
 import { days, pct } from '../lib/format.js';
+import { returnStrip } from '../lib/return-strip.js';
 import { caseLabel, cell, dataTable, empty, idButton, monthlyChart, stat } from '../ui.js';
 
 function signalsTable(c) {
@@ -22,8 +23,8 @@ function hypotheses(found, cluster) {
   const leads = operationalDiagnosis(cluster, analysis.ping_pong_cases);
   const evidenceCards = leads.map((item, index) => h('li', { class: 'diagnosis-card', style: { animationDelay: `${index * 55}ms` } },
     h('div', { class: 'diagnosis-head' },
-      h('span', { class: 'diagnosis-index' }, `LEAD 0${index + 1}`),
-      h('span', { class: 'diagnosis-kind' }, item.key === 'closure' ? 'CLOSURE CONTROL' : 'OWNERSHIP & HANDOFF'),
+      h('span', { class: 'diagnosis-index' }, `Lead 0${index + 1}`),
+      h('span', { class: 'diagnosis-kind' }, item.key === 'closure' ? 'Closure control' : 'Ownership and handoff'),
     ),
     h('h3', {}, item.title),
     h('p', { class: 'diagnosis-observation' }, item.observation),
@@ -104,8 +105,8 @@ function prevention(found, cluster, leads) {
   const modelPlan = found?.prevention;
   return h('div', { class: 'action-panel' },
     h('div', { class: 'pilot-heading' },
-      h('span', { class: 'action-panel-kicker' }, 'PROPOSED · EVIDENCE-LED PILOT'),
-      h('span', { class: 'pilot-duration' }, '14-DAY SETUP'),
+      h('span', { class: 'action-panel-kicker' }, 'Proposed prevention pilot'),
+      h('span', { class: 'pilot-duration' }, '14-day setup'),
     ),
     h('h3', { class: 'pilot-title' }, pilot.title),
     h('dl', { class: 'fields prevention-fields' },
@@ -140,14 +141,18 @@ export function clusterView(id) {
     h('div', { class: 'page-heading detail-heading' },
       caseLabel(`CLUSTER ${c.id}`, c.repeats ? 'RECURRING' : 'MONITOR'),
       h('h1', { id: 'title' }, c.label),
-      h('p', { class: 'lede' }, `${c.complaints} complaints in this cluster. Follow the record from recurring signal to a verifiable service change.`),
+      h('p', { class: 'lede' }, `${c.complaints} complaints in this cluster. Trace the cases that returned, inspect what the records support, and decide what to verify in the field.`),
     ),
-    h('nav', { class: 'investigation-path', 'aria-label': 'Investigation pathway' },
-      h('ol', {},
-        h('li', {}, h('button', { class: 'investigation-step', type: 'button', 'data-scroll-target': 'cluster-evidence' }, h('span', { class: 'path-index', 'aria-hidden': 'true' }, '01'), h('span', { class: 'path-copy' }, h('strong', {}, 'Measure'), h('span', {}, 'Computed signals')))),
-        h('li', {}, h('button', { class: 'investigation-step', type: 'button', 'data-scroll-target': 'cluster-diagnosis' }, h('span', { class: 'path-index', 'aria-hidden': 'true' }, '02'), h('span', { class: 'path-copy' }, h('strong', {}, 'Diagnose'), h('span', {}, 'Testable causes')))),
-        h('li', {}, h('button', { class: 'investigation-step', type: 'button', 'data-scroll-target': 'cluster-pilot' }, h('span', { class: 'path-index', 'aria-hidden': 'true' }, '03'), h('span', { class: 'path-copy' }, h('strong', {}, 'Prevent'), h('span', {}, 'Owned pilot')))),
-        h('li', {}, h('button', { class: 'investigation-step', type: 'button', 'data-scroll-target': 'cluster-monitoring' }, h('span', { class: 'path-index', 'aria-hidden': 'true' }, '04'), h('span', { class: 'path-copy' }, h('strong', {}, 'Monitor'), h('span', {}, 'Monthly outcomes')))),
+    h('section', { class: 'return-register', 'aria-labelledby': 'return-register-title' },
+      h('div', { class: 'return-register-heading' },
+        h('p', { class: 'return-kicker' }, 'The return register'),
+        h('h2', { id: 'return-register-title' }, `${c.repeats} of ${c.complaints} complaints came back`),
+        h('p', {}, 'Each red mark is a re-filing. A red hook links a selected ticket to its earlier closure; select any mark to inspect its record.'),
+      ),
+      h('div', { class: 'return-register-layout' },
+        returnStrip(c),
+        dataTable('Selected closed tickets and their later re-filings', [{ label: 'Closed ticket' }, { label: 'Re-filed as' }, { label: 'Days later', num: true }],
+          c.pairs.map((p) => h('tr', {}, cell(idButton(p.closed)), cell(idButton(p.refiled)), cell(p.days.toFixed(1), true)))),
       ),
     ),
     h('dl', { class: 'stats' },
@@ -163,10 +168,7 @@ export function clusterView(id) {
     h('h2', {}, 'Closure remarks'),
     dataTable('Closure remarks used in this cluster', [{ label: 'Remark' }, { label: 'Closed', num: true }, { label: 'Re-filed', num: true }, { label: 'Re-filed share', num: true }],
       c.remarks.map((r) => h('tr', {}, cell(r.remark), cell(r.closed, true), cell(r.refiled, true), cell(pct(r.refile_rate), true)))),
-    h('h2', {}, 'Evidence: closed, then re-filed'),
-    dataTable('Closed tickets re-filed by the same citizen, fastest first', [{ label: 'Closed ticket' }, { label: 'Re-filed as' }, { label: 'Days later', num: true }],
-      c.pairs.map((p) => h('tr', {}, cell(idButton(p.closed)), cell(idButton(p.refiled)), cell(p.days.toFixed(1), true)))),
-    h('h2', { id: 'cluster-monitoring' }, 'Monitor repeat rate by filing month'),
+    h('h2', { id: 'cluster-monitoring' }, 'Repeat rate by filing month'),
     h('p', { class: 'note monitoring-note' }, 'Use this monthly series as a reference when reviewing the pilot. Compare like-for-like filing periods after enough time has passed for closures and re-filings to mature.'),
     monthlyChart(c.monthly),
     dataTable('Repeat rate by month, measured on synthetic grievance records', [{ label: 'Month' }, { label: 'Complaints', num: true }, { label: 'Re-filings', num: true }, { label: 'Repeat rate', num: true }],
