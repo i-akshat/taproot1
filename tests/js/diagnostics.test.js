@@ -3,8 +3,12 @@ import { readFileSync } from 'node:fs';
 import { buildDistrictBrief } from '../../src/lib/briefing.js';
 import { operationalDiagnosis, preventionPilot } from '../../src/lib/diagnostics.js';
 
-const shippedAnalysis = JSON.parse(readFileSync(new URL('../../data/outputs/analysis.json', import.meta.url), 'utf8'));
-const shippedComplaints = JSON.parse(readFileSync(new URL('../../data/raw.json', import.meta.url), 'utf8')).complaints;
+const shippedAnalysis = JSON.parse(
+  readFileSync(new URL('../../data/outputs/analysis.json', import.meta.url), 'utf8'),
+);
+const shippedComplaints = JSON.parse(
+  readFileSync(new URL('../../data/raw.json', import.meta.url), 'utf8'),
+).complaints;
 const complaintsById = new Map(shippedComplaints.map((complaint) => [complaint.id, complaint]));
 
 const cluster = (overrides = {}) => ({
@@ -106,7 +110,9 @@ describe('buildDistrictBrief', () => {
     });
 
     expect(report).toContain('Synthetic demonstration data; not a live government grievance feed.');
-    expect(report).toContain('They are investigation priorities, not confirmed causes or forecasts.');
+    expect(report).toContain(
+      'They are investigation priorities, not confirmed causes or forecasts.',
+    );
     expect(report).toContain('G-0001, G-0002, G-0003');
     expect(report).toContain('Verify or disprove');
     expect(report).toContain('full 30-day observation window');

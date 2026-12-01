@@ -1,7 +1,12 @@
 import { operationalDiagnosis, preventionPilot } from './diagnostics.js';
 import { pct } from './format.js';
 
-const text = (value) => String(value ?? '').replaceAll('|', '\\|').replaceAll('\r', ' ').replaceAll('\n', ' ').trim();
+const text = (value) =>
+  String(value ?? '')
+    .replaceAll('|', '\\|')
+    .replaceAll('\r', ' ')
+    .replaceAll('\n', ' ')
+    .trim();
 
 function clusterSection(cluster, index, analysis) {
   const leads = operationalDiagnosis(cluster, analysis.ping_pong_cases);
@@ -27,7 +32,9 @@ function clusterSection(cluster, index, analysis) {
       lines.push(`  - Case IDs: ${lead.ids.map(text).join(', ') || 'None available'}`);
     }
   } else {
-    lines.push('- No repeat-closure or high-transfer diagnostic lead is available for this cluster in the current snapshot.');
+    lines.push(
+      '- No repeat-closure or high-transfer diagnostic lead is available for this cluster in the current snapshot.',
+    );
   }
 
   lines.push(
@@ -48,7 +55,10 @@ function clusterSection(cluster, index, analysis) {
 /** Build a shareable officer briefing from computed evidence and deterministic pilot plans. */
 export function buildDistrictBrief(analysis) {
   const priorities = [...analysis.clusters]
-    .sort((a, b) => b.repeat_rate - a.repeat_rate || b.complaints - a.complaints || a.id.localeCompare(b.id))
+    .sort(
+      (a, b) =>
+        b.repeat_rate - a.repeat_rate || b.complaints - a.complaints || a.id.localeCompare(b.id),
+    )
     .slice(0, 3);
   const { summary, meta } = analysis;
   const lines = [

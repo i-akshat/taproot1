@@ -22,7 +22,8 @@ describe('analysis.json integrity', () => {
     for (const id of cited) expect(ids.has(id)).toBe(true);
   });
   it('clusters are ranked by repeat rate within the capped list and rates are consistent', () => {
-    for (const c of analysis.clusters) expect(c.repeat_rate).toBeCloseTo(c.repeats / c.complaints, 3);
+    for (const c of analysis.clusters)
+      expect(c.repeat_rate).toBeCloseTo(c.repeats / c.complaints, 3);
     expect(analysis.clusters[0].id).toBe('C01');
   });
   it('ships no ground truth and is labelled synthetic', () => {

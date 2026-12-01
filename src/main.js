@@ -12,7 +12,14 @@ import { hydrateReturnStrips } from './lib/return-strip.js';
 import { setupComplaintSearch } from './search.js';
 import { setupAppExperience } from './pwa.js';
 
-const routes = { '': clustersView, patterns: patternsView, closures: closuresView, pingpong: pingPongView, method: methodView, cluster: clusterView };
+const routes = {
+  '': clustersView,
+  patterns: patternsView,
+  closures: closuresView,
+  pingpong: pingPongView,
+  method: methodView,
+  cluster: clusterView,
+};
 const main = document.getElementById('main');
 const app = document.getElementById('app');
 const splash = document.getElementById('splash');
@@ -36,16 +43,29 @@ function render() {
           { 'aria-labelledby': 'title' },
           caseLabel('NOT FOUND', 'NO MATCH'),
           h('h1', { id: 'title' }, 'That page does not exist'),
-          h('p', { class: 'lede' }, 'The address may be out of date. Return to the recurring clusters to continue.'),
+          h(
+            'p',
+            { class: 'lede' },
+            'The address may be out of date. Return to the recurring clusters to continue.',
+          ),
           h('a', { href: '#/' }, 'Back to recurring clusters'),
         );
   } catch (error) {
     // One broken view must never leave a blank screen: say what happened and offer a way out.
     console.error(error);
-    page = h('section', {}, caseLabel('ERROR', 'DISPLAY ERROR'), h('h1', {}, 'This page could not be shown'),
-      h('p', { class: 'lede' }, 'Something in the data for this view is malformed. The other pages still work.'), h('a', { href: '#/' }, 'Back to clusters'));
+    page = h(
+      'section',
+      {},
+      caseLabel('ERROR', 'DISPLAY ERROR'),
+      h('h1', {}, 'This page could not be shown'),
+      h(
+        'p',
+        { class: 'lede' },
+        'Something in the data for this view is malformed. The other pages still work.',
+      ),
+      h('a', { href: '#/' }, 'Back to clusters'),
+    );
   }
-  [...page.children].forEach((child, i) => child.style.setProperty('--delay', `${Math.min(i, 9) * 45}ms`));
   main.replaceChildren(page);
   const hydration = hydrateReturnStrips(main);
   if (!app.hidden) {
@@ -85,16 +105,25 @@ async function startWorkspace() {
   setBootStage(1, 'Analysis snapshot ready. Opening the district intelligence desk…');
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const hydration = render();
-  setBootStage(2, main.querySelector('[data-return-cluster]')
-    ? 'Tracing complaint returns to their earlier closures…'
-    : 'Preparing the selected case-review tools…');
+  setBootStage(
+    2,
+    main.querySelector('[data-return-cluster]')
+      ? 'Tracing complaint returns to their earlier closures…'
+      : 'Preparing the selected case-review tools…',
+  );
   const timelineReady = await hydration;
   bootCaseCount.textContent = `${analysis.meta.complaints} synthetic case files`;
-  setBootStage(timelineReady ? 3 : 2, timelineReady
-    ? `${analysis.meta.complaints} case files and ${analysis.clusters.length} clusters are ready.`
-    : 'Complaint timelines did not load. Open the computed evidence and try the records again later.', true);
+  setBootStage(
+    timelineReady ? 3 : 2,
+    timelineReady
+      ? `${analysis.meta.complaints} case files and ${analysis.clusters.length} clusters are ready.`
+      : 'Complaint timelines did not load. Open the computed evidence and try the records again later.',
+    true,
+  );
   enterButton.disabled = false;
-  enterButton.firstChild.nodeValue = timelineReady ? 'Enter the workspace ' : 'Open computed evidence ';
+  enterButton.firstChild.nodeValue = timelineReady
+    ? 'Enter the workspace '
+    : 'Open computed evidence ';
   enterButton.focus({ preventScroll: true });
 }
 
@@ -113,8 +142,10 @@ main.addEventListener('keydown', (event) => {
   openComplaint(mark.dataset.complaintId);
 });
 addEventListener('hashchange', render);
-document.querySelector('#environment-status span:last-child').textContent = `Synthetic · ${analysis.meta.complaints} cases · through ${analysis.meta.window.end}`;
-document.getElementById('sidebar-snapshot').textContent = `${analysis.meta.complaints} cases · ${analysis.meta.window.start} — ${analysis.meta.window.end}`;
+document.querySelector('#environment-status span:last-child').textContent =
+  `Synthetic · ${analysis.meta.complaints} cases · through ${analysis.meta.window.end}`;
+document.getElementById('sidebar-snapshot').textContent =
+  `${analysis.meta.complaints} cases · ${analysis.meta.window.start} — ${analysis.meta.window.end}`;
 
 setupComplaintSearch(openComplaint);
 setupAppExperience();
@@ -142,9 +173,13 @@ enterButton.addEventListener('click', () => {
   };
   if (reduceMotion) finishOpening();
   else {
-    splash.addEventListener('animationend', (event) => {
-      if (event.target === splash) finishOpening();
-    }, { once: true });
+    splash.addEventListener(
+      'animationend',
+      (event) => {
+        if (event.target === splash) finishOpening();
+      },
+      { once: true },
+    );
     setTimeout(finishOpening, 720);
   }
 });
@@ -153,17 +188,24 @@ let revealObserver;
 function watchForReveals() {
   if (!('IntersectionObserver' in window)) return;
   revealObserver?.disconnect();
-  revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('is-visible');
-      revealObserver.unobserve(entry.target);
+  revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      });
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -32px 0px' },
+  );
+  main
+    .querySelectorAll(
+      '.scroll, .stats, .return-register, .action-panel, .diagnosis-card, .pattern-insights, .brief-row, .method-alignment, .chart',
+    )
+    .forEach((item) => {
+      item.classList.add('motion-reveal');
+      revealObserver.observe(item);
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
-  main.querySelectorAll('.scroll, .stats, .return-register, .action-panel, .diagnosis-card, .pattern-insights, .brief-row, .method-alignment, .chart').forEach((item) => {
-    item.classList.add('motion-reveal');
-    revealObserver.observe(item);
-  });
 }
 
 startWorkspace();

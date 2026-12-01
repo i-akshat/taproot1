@@ -1,5 +1,7 @@
 function normalize(value) {
-  return String(value ?? '').normalize('NFKC').toLocaleLowerCase();
+  return String(value ?? '')
+    .normalize('NFKC')
+    .toLocaleLowerCase();
 }
 
 export function normalizeSearchQuery(value) {

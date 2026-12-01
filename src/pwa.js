@@ -1,4 +1,5 @@
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const standalone = () =>
+  matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 export function setupAppExperience() {
   const installButton = document.getElementById('install-trigger');
@@ -30,20 +31,30 @@ export function setupAppExperience() {
   installDialog.addEventListener('click', (event) => {
     if (event.target === installDialog) installDialog.close();
   });
-  window.addEventListener('appinstalled', () => { installButton.hidden = true; });
+  window.addEventListener('appinstalled', () => {
+    installButton.hidden = true;
+  });
 
   const connection = document.getElementById('connection-status');
   const updateConnection = () => {
     const online = navigator.onLine;
     connection.textContent = online ? 'Online' : 'Offline';
     connection.dataset.connection = online ? 'online' : 'offline';
-    connection.setAttribute('aria-label', online ? 'Online; Taproot uses its local synthetic snapshot' : 'Offline; cached app files can be used on this device');
+    connection.setAttribute(
+      'aria-label',
+      online
+        ? 'Online; Taproot uses its local synthetic snapshot'
+        : 'Offline; cached app files can be used on this device',
+    );
   };
   updateConnection();
   window.addEventListener('online', updateConnection);
   window.addEventListener('offline', updateConnection);
 
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  if (
+    'serviceWorker' in navigator &&
+    (location.protocol === 'https:' || location.hostname === 'localhost')
+  ) {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
       connection.textContent = navigator.onLine ? 'Online' : 'Offline';
       connection.dataset.offlineReady = 'false';

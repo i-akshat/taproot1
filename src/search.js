@@ -47,7 +47,10 @@ export function setupComplaintSearch(openComplaint) {
   const results = document.getElementById('search-results');
   let generation = 0;
   let timer;
-  const prompt = 'Type at least 2 characters to search the ' + analysis.meta.complaints + ' synthetic complaint records.';
+  const prompt =
+    'Type at least 2 characters to search the ' +
+    analysis.meta.complaints +
+    ' synthetic complaint records.';
   status.textContent = prompt;
 
   function openSearch() {
@@ -77,7 +80,9 @@ export function setupComplaintSearch(openComplaint) {
           : matches.length + ' matching complaint' + (matches.length === 1 ? '' : 's') + '.'
         : 'No complaints match that search.';
       results.replaceChildren(
-        ...matches.slice(0, RESULT_LIMIT).map(({ complaint }) => resultItem(complaint, openComplaint, dialog)),
+        ...matches
+          .slice(0, RESULT_LIMIT)
+          .map(({ complaint }) => resultItem(complaint, openComplaint, dialog)),
       );
     } catch {
       if (request !== generation) return;
@@ -94,8 +99,15 @@ export function setupComplaintSearch(openComplaint) {
   });
   document.addEventListener('keydown', (event) => {
     const target = event.target;
-    const typing = target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]');
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k' && !typing) {
+    const typing =
+      target instanceof Element &&
+      target.closest('input, textarea, select, [contenteditable="true"]');
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      event.key.toLowerCase() === 'k' &&
+      !typing
+    ) {
       event.preventDefault();
       openSearch();
     }

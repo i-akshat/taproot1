@@ -248,6 +248,16 @@ def test_dry_run_needs_no_credentials_and_calls_nothing():
         os.chdir(cwd)
 
 
+def test_dry_run_output_handles_legacy_windows_encoding():
+    buffer = io.BytesIO()
+    stream = io.TextIOWrapper(buffer, encoding="cp1252")
+    llm_stages.prepare_dry_run_stdout(stream)
+    print("शिकायत", file=stream)
+    stream.flush()
+    assert b"\\u" in buffer.getvalue()
+    stream.detach()
+
+
 def test_unknown_ids_are_counted_per_hypothesis_without_double_counting_repeats():
     data = {"hypotheses": [{"evidence_ids": ["a", "a", "z"]}, {"evidence_ids": ["q"]}]}
     assert count_unknown_ids(data, {"a"}) == 2

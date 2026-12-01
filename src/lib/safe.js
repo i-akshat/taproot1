@@ -36,7 +36,13 @@ export function cleanPrevention(value) {
   const expected_effect = cleanText(value.expected_effect);
   const deadline = value.deadline_days;
   if (!action || !owner_role || !success_metric || !expected_effect) return null;
-  if (!Number.isInteger(deadline) || deadline < 1 || deadline > 365 || hasInventedPercent(expected_effect)) return null;
+  if (
+    !Number.isInteger(deadline) ||
+    deadline < 1 ||
+    deadline > 365 ||
+    hasInventedPercent(expected_effect)
+  )
+    return null;
 
   return { action, owner_role, deadline_days: deadline, success_metric, expected_effect };
 }
@@ -47,12 +53,15 @@ export function cleanCauses(raw) {
   if (!isRecord(raw)) return out;
   for (const [id, entry] of Object.entries(raw)) {
     if (!isRecord(entry)) continue;
-    const hypotheses = Array.isArray(entry.hypotheses) ? entry.hypotheses.map(cleanHypothesis).filter(Boolean) : [];
+    const hypotheses = Array.isArray(entry.hypotheses)
+      ? entry.hypotheses.map(cleanHypothesis).filter(Boolean)
+      : [];
     if (!hypotheses.length) continue;
     out[id] = {
       hypotheses,
       prevention: cleanPrevention(entry.prevention),
-      dropped_ids: Number.isInteger(entry.dropped_ids) && entry.dropped_ids >= 0 ? entry.dropped_ids : 0,
+      dropped_ids:
+        Number.isInteger(entry.dropped_ids) && entry.dropped_ids >= 0 ? entry.dropped_ids : 0,
     };
   }
   return out;
@@ -64,7 +73,10 @@ export function cleanJudgements(raw) {
   if (!isRecord(raw)) return out;
   for (const [id, judgement] of Object.entries(raw)) {
     if (!isRecord(judgement) || typeof judgement.addressed !== 'boolean') continue;
-    out[id] = { addressed: judgement.addressed, reason: cleanText(judgement.reason) ?? 'no reason given' };
+    out[id] = {
+      addressed: judgement.addressed,
+      reason: cleanText(judgement.reason) ?? 'no reason given',
+    };
   }
   return out;
 }

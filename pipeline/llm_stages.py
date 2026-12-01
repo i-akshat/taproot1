@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -297,6 +298,8 @@ def main() -> None:
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true", help="show what would be sent, call nothing")
     args = parser.parse_args()
+    if args.dry_run:
+        prepare_dry_run_stdout(sys.stdout)
     complaints = metrics.load_complaints("data/raw.json")
     analysis = json.loads((OUT_DIR / "analysis.json").read_text(encoding="utf-8"))
     known = {c["id"] for c in analysis["clusters"]}
@@ -321,6 +324,12 @@ def main() -> None:
         run_closures(analysis, complaints, OUT_DIR / "closure_judgements.json", args.force)
     else:
         run_causes(analysis, complaints, OUT_DIR / "causes.json", args.only, args.force)
+
+
+def prepare_dry_run_stdout(stream) -> None:
+    """Keep previews with Devanagari complaint text readable on legacy Windows consoles."""
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(errors="backslashreplace")
 
 
 if __name__ == "__main__":

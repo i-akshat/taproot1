@@ -1,18 +1,22 @@
 """Pre-submission checks for the PromptWars hard rules. Run before EVERY attempt (only 2 are allowed).
 
 Checks: repo size under 10 MB, no secrets, one branch only, GitHub remote URL ending in .git,
-required files, AI outputs present. Git checks are skipped when the folder is not a git repository.
+required files, and complete, schema-valid AI outputs. Git checks are skipped when the folder is not a git repository.
 
 Usage: python scripts/preflight.py [--root .]      Exit code 1 if any check fails.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
+from validate import count_unknown_ids, validate_hypotheses, validate_prevention  # noqa: E402
 
 MAX_REPO_BYTES = 10 * 1024 * 1024
 WARN_FILE_BYTES = 1024 * 1024
@@ -120,9 +124,41 @@ def check_required_files(root: Path) -> Check:
 
 def check_ai_outputs(root: Path) -> Check:
     path = root / "data" / "outputs" / "causes.json"
-    ok = path.exists() and path.stat().st_size > 2
-    return Check("Gemini root-cause outputs present", "pass" if ok else "fail",
-                 "" if ok else "data/outputs/causes.json missing: run python pipeline/llm_stages.py (generative AI use is mandatory)")
+    if not path.exists():
+        return Check("Gemini root-cause outputs present", "fail", "data/outputs/causes.json is missing")
+    try:
+        causes = json.loads(path.read_text(encoding="utf-8"))
+        analysis = json.loads((root / "data" / "outputs" / "analysis.json").read_text(encoding="utf-8"))
+        raw = json.loads((root / "data" / "raw.json").read_text(encoding="utf-8"))
+        clusters = {cluster["id"] for cluster in analysis["clusters"]}
+        complaint_ids = {complaint["id"] for complaint in raw["complaints"]}
+        if not isinstance(causes, dict):
+            raise ValueError("the top level must be an object")
+        missing = clusters - causes.keys()
+        extra = causes.keys() - clusters
+        if missing or extra:
+            detail = []
+            if missing:
+                detail.append(f"missing clusters: {', '.join(sorted(missing))}")
+            if extra:
+                detail.append(f"unknown clusters: {', '.join(sorted(extra))}")
+            raise ValueError("; ".join(detail))
+        for cluster_id in sorted(clusters):
+            entry = causes[cluster_id]
+            if not isinstance(entry, dict):
+                raise ValueError(f"{cluster_id} must be an object")
+            hypotheses = entry.get("hypotheses")
+            normalized = validate_hypotheses(
+                {"hypotheses": hypotheses}, complaint_ids, require_critique=True, expected_count=3
+            )
+            if count_unknown_ids({"hypotheses": hypotheses}, complaint_ids):
+                raise ValueError(f"{cluster_id} cites complaint IDs absent from the dataset")
+            validate_prevention(entry.get("prevention"))
+            if len(normalized) != len(hypotheses):
+                raise ValueError(f"{cluster_id} contains duplicate or unsupported hypotheses")
+    except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+        return Check("Gemini root-cause outputs present", "fail", f"invalid causes output: {error}")
+    return Check("Gemini root-cause outputs present", "pass")
 
 
 def run_checks(root: Path) -> list[Check]:

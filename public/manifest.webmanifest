@@ -34,7 +34,15 @@
     }
   ],
   "shortcuts": [
-    { "name": "Repeat patterns", "url": "/#/patterns", "description": "Compare recurring grievance patterns" },
-    { "name": "Closure audit", "url": "/#/closures", "description": "Review tickets followed by a re-filing" }
+    {
+      "name": "Repeat patterns",
+      "url": "/#/patterns",
+      "description": "Compare recurring grievance patterns"
+    },
+    {
+      "name": "Closure audit",
+      "url": "/#/closures",
+      "description": "Review tickets followed by a re-filing"
+    }
   ]
 }

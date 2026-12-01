@@ -12,8 +12,12 @@ function element(tag, attrs = {}, ...children) {
     else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
     else node.setAttribute(key, value === true ? '' : String(value));
   }
-  node.append(...children.flat(Infinity).filter((child) => child != null && child !== false).map((child) =>
-    child instanceof Node ? child : document.createTextNode(String(child))));
+  node.append(
+    ...children
+      .flat(Infinity)
+      .filter((child) => child != null && child !== false)
+      .map((child) => (child instanceof Node ? child : document.createTextNode(String(child)))),
+  );
   return node;
 }
 
@@ -37,12 +41,16 @@ function monthBounds(month) {
 function monthLabel(month) {
   const year = Number(month.slice(0, 4));
   const monthNumber = Number(month.slice(5, 7));
-  return new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' })
-    .format(new Date(Date.UTC(year, monthNumber - 1, 15)));
+  return new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, monthNumber - 1, 15)),
+  );
 }
 
 function filedInCluster(cluster, complaint) {
-  return complaint.category === cluster.category && (cluster.ward == null || complaint.ward === cluster.ward);
+  return (
+    complaint.category === cluster.category &&
+    (cluster.ward == null || complaint.ward === cluster.ward)
+  );
 }
 
 function svgText(text, x, y, cls, anchor = 'start') {
@@ -60,7 +68,9 @@ function makeChart(cluster, records, month) {
   const left = 166;
   const right = 986;
   const baseline = 72;
-  const scale = (time) => left + Math.max(0, Math.min(1, (time - range.start) / (range.end - range.start))) * (right - left);
+  const scale = (time) =>
+    left +
+    Math.max(0, Math.min(1, (time - range.start) / (range.end - range.start))) * (right - left);
   const visibleRecords = records.filter((record) => {
     const filed = Date.parse(record.filed_at);
     return filed >= range.start && filed < range.end;
@@ -79,7 +89,13 @@ function makeChart(cluster, records, month) {
   });
   const children = [
     svg('title', {}, document.createTextNode(`Repeat complaint timeline for ${cluster.label}`)),
-    svg('desc', {}, document.createTextNode(`${visibleRecords.length} synthetic complaints filed in ${month === 'all' ? 'the full analysis period' : monthLabel(month)}. ${returns.length} were re-filings of a previously closed complaint. ${selectedPairs.length} cited return links are drawn.`)),
+    svg(
+      'desc',
+      {},
+      document.createTextNode(
+        `${visibleRecords.length} synthetic complaints filed in ${month === 'all' ? 'the full analysis period' : monthLabel(month)}. ${returns.length} were re-filings of a previously closed complaint. ${selectedPairs.length} cited return links are drawn.`,
+      ),
+    ),
   ];
 
   for (const item of monthTicks) {
@@ -106,18 +122,30 @@ function makeChart(cluster, records, month) {
     const startX = scale(closedAt);
     const endX = scale(filedAgainAt);
     const laneY = 99 + (index % 7) * 9;
-    children.push(svg('path', {
-      class: `return-hook${crossesRange ? ' return-hook-earlier' : ''}`,
-      d: `M ${startX} ${baseline} C ${startX} ${laneY}, ${endX} ${laneY}, ${endX} ${baseline}`,
-      pathLength: 1,
-      'data-return-link': `${pair.closed}:${pair.refiled}`,
-    }));
+    children.push(
+      svg('path', {
+        class: `return-hook${crossesRange ? ' return-hook-earlier' : ''}`,
+        d: `M ${startX} ${baseline} C ${startX} ${laneY}, ${endX} ${laneY}, ${endX} ${baseline}`,
+        pathLength: 1,
+        'data-return-link': `${pair.closed}:${pair.refiled}`,
+      }),
+    );
   });
 
-  visibleRecords.forEach((record, index) => {
+  visibleRecords.forEach((record) => {
     const x = scale(Date.parse(record.filed_at));
     const label = `${record.id}, filed ${record.filed_at.slice(0, 10)}, ${record.status === 'open' ? 'open' : returnedIds.has(record.id) ? 're-filed after closure' : 'closed'}`;
-    const mark = svg('g', { class: `return-mark${record.status === 'open' ? ' is-open' : ''}${returnedIds.has(record.id) ? ' is-returned' : ''}`, style: `animation-delay:${Math.min(index, 32) * 12}ms`, role: 'button', tabindex: '0', 'aria-haspopup': 'dialog', 'aria-controls': 'complaint', 'aria-label': `${label}. Open complaint record.`, 'data-complaint-id': record.id },
+    const mark = svg(
+      'g',
+      {
+        class: `return-mark${record.status === 'open' ? ' is-open' : ''}${returnedIds.has(record.id) ? ' is-returned' : ''}`,
+        role: 'button',
+        tabindex: '0',
+        'aria-haspopup': 'dialog',
+        'aria-controls': 'complaint',
+        'aria-label': `${label}. Open complaint record.`,
+        'data-complaint-id': record.id,
+      },
       svg('title', {}, document.createTextNode(label)),
       record.status === 'open'
         ? svg('circle', { cx: x, cy: baseline, r: 4 })
@@ -127,7 +155,16 @@ function makeChart(cluster, records, month) {
   });
 
   return {
-    svg: svg('svg', { class: 'return-chart', viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': `Timeline of ${cluster.label}` }, ...children),
+    svg: svg(
+      'svg',
+      {
+        class: 'return-chart',
+        viewBox: `0 0 ${width} ${height}`,
+        role: 'group',
+        'aria-label': `Timeline of ${cluster.label}`,
+      },
+      ...children,
+    ),
     visibleRecords,
     returns,
     selectedPairs,
@@ -139,28 +176,59 @@ function makeChart(cluster, records, month) {
 }
 
 export function returnStrip(cluster, { compact = false } = {}) {
-  const root = element('div', { class: `return-strip-card${compact ? ' is-compact' : ''}`, 'data-return-cluster': cluster.id });
+  const root = element('div', {
+    class: `return-strip-card${compact ? ' is-compact' : ''}`,
+    'data-return-cluster': cluster.id,
+  });
   if (!compact) {
-    const label = element('label', { class: 'return-month-control', for: `return-month-${cluster.id}` },
+    const label = element(
+      'label',
+      { class: 'return-month-control', for: `return-month-${cluster.id}` },
       element('span', {}, 'Filed in'),
-      element('select', { id: `return-month-${cluster.id}`, 'data-return-month': true },
+      element(
+        'select',
+        { id: `return-month-${cluster.id}`, 'data-return-month': true },
         element('option', { value: 'all' }, 'All months'),
-        cluster.monthly.map((item) => element('option', { value: item.month }, monthLabel(item.month))),
+        cluster.monthly.map((item) =>
+          element('option', { value: item.month }, monthLabel(item.month)),
+        ),
       ),
     );
     root.append(label);
   }
   root.append(
-    element('figure', { class: 'return-figure' },
-      element('div', { class: 'return-visual', 'aria-busy': 'true', role: 'region', tabindex: '0', 'aria-label': `Complaint return timeline for ${cluster.label}` }, element('p', { class: 'return-loading', role: 'status' }, 'Preparing the complaint timeline…')),
-      element('figcaption', { class: 'return-legend' },
+    element(
+      'figure',
+      { class: 'return-figure' },
+      element(
+        'div',
+        {
+          class: 'return-visual',
+          'aria-busy': 'true',
+          role: 'region',
+          tabindex: '0',
+          'aria-label': `Complaint return timeline for ${cluster.label}`,
+        },
+        element(
+          'p',
+          { class: 'return-loading', role: 'status' },
+          'Preparing the complaint timeline…',
+        ),
+      ),
+      element(
+        'figcaption',
+        { class: 'return-legend' },
         element('span', { class: 'legend-filed' }, 'Filed ticket'),
         element('span', { class: 'legend-open' }, 'Still open'),
         element('span', { class: 'legend-returned' }, 'Re-filed after closure'),
         element('span', { class: 'legend-hook' }, 'Selected return link'),
       ),
     ),
-    element('p', { class: 'return-summary', role: 'status', 'aria-live': 'polite' }, 'Loading synthetic complaint records.'),
+    element(
+      'p',
+      { class: 'return-summary', role: 'status', 'aria-live': 'polite' },
+      'Loading synthetic complaint records.',
+    ),
   );
   return root;
 }
@@ -170,7 +238,8 @@ export async function hydrateReturnStrips(container) {
   if (!roots.length) return true;
   try {
     const index = await loadComplaints();
-    const animate = !returnAnimationPlayed && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animate =
+      !returnAnimationPlayed && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (animate) roots.forEach((root) => root.classList.add('play-return-hooks'));
     for (const root of roots) {
       if (!root.isConnected) continue;
@@ -184,24 +253,37 @@ export async function hydrateReturnStrips(container) {
         const chart = makeChart(cluster, records, select?.value ?? 'all');
         visual.removeAttribute('aria-busy');
         visual.replaceChildren(chart.svg);
-        const period = select?.value && select.value !== 'all' ? monthLabel(select.value) : 'the full analysis period';
-        const boundaryNote = chart.crossRangePairs ? ` ${chart.crossRangePairs} selected links begin before ${period} and start at its left edge.` : '';
+        const period =
+          select?.value && select.value !== 'all'
+            ? monthLabel(select.value)
+            : 'the full analysis period';
+        const boundaryNote = chart.crossRangePairs
+          ? ` ${chart.crossRangePairs} selected links begin before ${period} and start at its left edge.`
+          : '';
         summary.textContent = `${chart.visibleRecords.length} synthetic complaints filed in ${period}; ${chart.returns.length} re-filings marked and ${chart.selectedPairs.length} cited links shown.${boundaryNote}`;
       };
       select?.addEventListener('change', update);
       update();
     }
     returnAnimationPlayed = true;
-    if (animate) setTimeout(() => roots.forEach((root) => root.classList.remove('play-return-hooks')), 720);
+    if (animate)
+      setTimeout(() => roots.forEach((root) => root.classList.remove('play-return-hooks')), 720);
     return true;
   } catch {
     for (const root of roots) {
       if (!root.isConnected) continue;
-      root.querySelector('.return-visual')?.replaceChildren(
-        element('p', { class: 'return-loading', role: 'status' }, 'The complaint timeline could not load. The computed cluster evidence and linked records remain available below.'),
-      );
+      root
+        .querySelector('.return-visual')
+        ?.replaceChildren(
+          element(
+            'p',
+            { class: 'return-loading', role: 'status' },
+            'The complaint timeline could not load. The computed cluster evidence and linked records remain available below.',
+          ),
+        );
       const summary = root.querySelector('.return-summary');
-      if (summary) summary.textContent = 'Timeline unavailable; the evidence tables remain available.';
+      if (summary)
+        summary.textContent = 'Timeline unavailable; the evidence tables remain available.';
     }
     return false;
   }

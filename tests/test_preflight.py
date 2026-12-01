@@ -1,4 +1,5 @@
 """Tests for scripts/preflight.py using throwaway folders and real git repositories."""
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -58,9 +59,58 @@ def test_required_files_and_ai_outputs(tmp_path):
         target.write_text("x")
     assert pf.check_required_files(tmp_path).status == "pass"
     assert pf.check_ai_outputs(tmp_path).status == "fail"
-    (tmp_path / "data" / "outputs").mkdir()
-    (tmp_path / "data" / "outputs" / "causes.json").write_text('{"C01": {}}')
+    write_valid_ai_outputs(tmp_path)
     assert pf.check_ai_outputs(tmp_path).status == "pass"
+
+
+def write_valid_ai_outputs(root):
+    outputs = root / "data" / "outputs"
+    outputs.mkdir(parents=True, exist_ok=True)
+    (root / "data" / "raw.json").write_text('{"complaints":[{"id":"G-0001"}]}', encoding="utf-8")
+    (outputs / "analysis.json").write_text('{"clusters":[{"id":"C01"}]}', encoding="utf-8")
+    hypothesis = {
+        "hypothesis": "A testable service-process explanation.",
+        "confidence": 0.5,
+        "evidence_ids": ["G-0001"],
+        "what_would_disprove_it": "A verified repair record.",
+        "critique": "The sample may be incomplete.",
+    }
+    prevention = {
+        "action": "Review repeat cases weekly.",
+        "owner_role": "Ward officer",
+        "deadline_days": 14,
+        "success_metric": "Repeat cases in a matured cohort",
+        "expected_effect": "Fewer repeat cases if the cause is addressed.",
+    }
+    entry = {"hypotheses": [hypothesis, {**hypothesis, "hypothesis": "A separate explanation."},
+                            {**hypothesis, "hypothesis": "A third explanation."}], "prevention": prevention}
+    (outputs / "causes.json").write_text(json.dumps({"C01": entry}), encoding="utf-8")
+
+
+def test_ai_preflight_rejects_malformed_and_incomplete_outputs(tmp_path):
+    write_valid_ai_outputs(tmp_path)
+    causes = tmp_path / "data" / "outputs" / "causes.json"
+    causes.write_text("not json", encoding="utf-8")
+    assert pf.check_ai_outputs(tmp_path).status == "fail"
+    causes.write_text('{"C01": {}}', encoding="utf-8")
+    assert pf.check_ai_outputs(tmp_path).status == "fail"
+
+
+def test_ai_preflight_rejects_missing_clusters_unknown_citations_and_bad_actions(tmp_path):
+    write_valid_ai_outputs(tmp_path)
+    causes = tmp_path / "data" / "outputs" / "causes.json"
+    payload = json.loads(causes.read_text(encoding="utf-8"))
+    payload["C02"] = payload["C01"]
+    causes.write_text(json.dumps(payload), encoding="utf-8")
+    assert pf.check_ai_outputs(tmp_path).status == "fail"
+    del payload["C02"]
+    payload["C01"]["hypotheses"][0]["evidence_ids"] = ["G-9999"]
+    causes.write_text(json.dumps(payload), encoding="utf-8")
+    assert pf.check_ai_outputs(tmp_path).status == "fail"
+    payload["C01"]["hypotheses"][0]["evidence_ids"] = ["G-0001"]
+    payload["C01"]["prevention"]["deadline_days"] = 0
+    causes.write_text(json.dumps(payload), encoding="utf-8")
+    assert pf.check_ai_outputs(tmp_path).status == "fail"
 
 
 def test_git_checks_are_skipped_outside_a_repository(tmp_path):
