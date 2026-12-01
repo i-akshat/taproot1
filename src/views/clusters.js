@@ -50,6 +50,7 @@ export function clustersView() {
   ));
   return h('section', { 'aria-labelledby': 'title', class: 'overview-page' },
     h('div', { class: 'page-heading overview-heading' },
+      h('p', { class: 'overview-kicker' }, h('span', { 'aria-hidden': 'true' }), 'Return watch · 30-day repeat signal'),
       h('h1', { id: 'title' }, `${summary.repeats} complaints were filed again after closure.`),
       h('p', { class: 'lede' }, `${pct(summary.repeat_rate)} of this synthetic snapshot is a same-citizen, same-issue, same-ward re-filing within 30 days. Start with the clusters where returns concentrate.`),
       h('p', { class: 'snapshot-line' }, `${summary.complaints} synthetic records · ${meta.window.start} to ${meta.window.end}`),

@@ -2972,6 +2972,24 @@ footer.site > span:first-child { color: var(--ink); }
   footer.site { align-items: flex-start; flex-direction: column; gap: 5px; padding: 14px 16px 18px; }
 }
 
+.overview-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 13px;
+  color: var(--brand);
+  font: 700 0.72rem/1.35 var(--sans);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.overview-kicker span {
+  width: 19px;
+  height: 2px;
+  flex: 0 0 auto;
+  background: var(--accent);
+}
+
 /* Motion, launch and install experience */
 #splash[hidden],
 #app[hidden] { display: none; }

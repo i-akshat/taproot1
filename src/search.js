@@ -1,41 +1,9 @@
 import { analysis, loadComplaints } from './lib/data.js';
 import { h } from './lib/dom.js';
+import { normalizeSearchQuery, searchComplaints } from './lib/search.js';
 
 const MIN_QUERY_LENGTH = 2;
 const RESULT_LIMIT = 8;
-
-function normalize(value) {
-  return String(value ?? '').normalize('NFKC').toLocaleLowerCase();
-}
-
-function searchFields(complaint) {
-  return [
-    complaint.id,
-    complaint.citizen_id,
-    complaint.text,
-    complaint.category,
-    'Ward ' + complaint.ward,
-    complaint.dept_filed,
-    complaint.status,
-    complaint.channel,
-    complaint.filed_at,
-    complaint.closed_at,
-    complaint.closure_remark,
-  ].map(normalize);
-}
-
-function score(complaint, query, terms) {
-  const fields = searchFields(complaint);
-  if (!terms.every((term) => fields.some((field) => field.includes(term)))) return -1;
-
-  const id = normalize(complaint.id);
-  let result = id === query ? 10000 : id.startsWith(query) ? 5000 : id.includes(query) ? 3000 : 0;
-  for (const term of terms) {
-    const index = fields.findIndex((field) => field.includes(term));
-    result += Math.max(1, 100 - index * 5);
-  }
-  return result;
-}
 
 function resultItem(complaint, openComplaint, dialog) {
   const details = [
@@ -89,8 +57,7 @@ export function setupComplaintSearch(openComplaint) {
   }
 
   async function updateResults(request) {
-    const query = normalize(input.value).trim();
-    const terms = query.split(/\s+/).filter(Boolean);
+    const query = normalizeSearchQuery(input.value);
     if (query.length < MIN_QUERY_LENGTH) {
       status.textContent = prompt;
       results.replaceChildren();
@@ -102,15 +69,7 @@ export function setupComplaintSearch(openComplaint) {
     try {
       const complaints = await loadComplaints();
       if (request !== generation) return;
-      const matches = [...complaints.values()]
-        .map((complaint) => ({ complaint, score: score(complaint, query, terms) }))
-        .filter((match) => match.score >= 0)
-        .sort(
-          (a, b) =>
-            b.score - a.score ||
-            String(b.complaint.filed_at).localeCompare(String(a.complaint.filed_at)) ||
-            String(a.complaint.id).localeCompare(String(b.complaint.id)),
-        );
+      const matches = searchComplaints(complaints.values(), query);
 
       status.textContent = matches.length
         ? matches.length > RESULT_LIMIT

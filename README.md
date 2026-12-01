@@ -86,3 +86,7 @@ Complaint text is rendered only through text nodes (`src/lib/dom.js`), never `in
 ## Install Taproot
 
 Serve the app over HTTPS (or `localhost` for local development), then choose **Install app** in the top bar. Browsers that support the native install prompt open it directly. On iPhone/iPad, use Safari’s **Share → Add to Home Screen**. Once the service worker has completed an online cache setup, the app shell and same-origin synthetic case data remain available offline. No live grievance feed is contacted.
+
+## Evaluator demo
+
+See [DEMO.md](DEMO.md) for a short walkthrough from the district repeat signal through linked records, a testable hypothesis, and a measurable prevention pilot. It also records the current submission-preflight requirement and known limitation.
