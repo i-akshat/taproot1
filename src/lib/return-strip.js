@@ -114,10 +114,10 @@ function makeChart(cluster, records, month) {
     }));
   });
 
-  visibleRecords.forEach((record) => {
+  visibleRecords.forEach((record, index) => {
     const x = scale(Date.parse(record.filed_at));
     const label = `${record.id}, filed ${record.filed_at.slice(0, 10)}, ${record.status === 'open' ? 'open' : returnedIds.has(record.id) ? 're-filed after closure' : 'closed'}`;
-    const mark = svg('g', { class: `return-mark${record.status === 'open' ? ' is-open' : ''}${returnedIds.has(record.id) ? ' is-returned' : ''}`, role: 'button', tabindex: '0', 'aria-haspopup': 'dialog', 'aria-controls': 'complaint', 'aria-label': `${label}. Open complaint record.`, 'data-complaint-id': record.id },
+    const mark = svg('g', { class: `return-mark${record.status === 'open' ? ' is-open' : ''}${returnedIds.has(record.id) ? ' is-returned' : ''}`, style: `animation-delay:${Math.min(index, 32) * 12}ms`, role: 'button', tabindex: '0', 'aria-haspopup': 'dialog', 'aria-controls': 'complaint', 'aria-label': `${label}. Open complaint record.`, 'data-complaint-id': record.id },
       svg('title', {}, document.createTextNode(label)),
       record.status === 'open'
         ? svg('circle', { cx: x, cy: baseline, r: 4 })
@@ -167,7 +167,7 @@ export function returnStrip(cluster, { compact = false } = {}) {
 
 export async function hydrateReturnStrips(container) {
   const roots = [...container.querySelectorAll('[data-return-cluster]')];
-  if (!roots.length) return;
+  if (!roots.length) return true;
   try {
     const index = await loadComplaints();
     const animate = !returnAnimationPlayed && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -193,6 +193,7 @@ export async function hydrateReturnStrips(container) {
     }
     returnAnimationPlayed = true;
     if (animate) setTimeout(() => roots.forEach((root) => root.classList.remove('play-return-hooks')), 720);
+    return true;
   } catch {
     for (const root of roots) {
       if (!root.isConnected) continue;
@@ -202,5 +203,6 @@ export async function hydrateReturnStrips(container) {
       const summary = root.querySelector('.return-summary');
       if (summary) summary.textContent = 'Timeline unavailable; the evidence tables remain available.';
     }
+    return false;
   }
 }

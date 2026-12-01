@@ -1,0 +1,40 @@
+{
+  "id": "/",
+  "name": "Taproot — Grievance Root-Cause Intelligence",
+  "short_name": "Taproot",
+  "description": "Trace recurring grievances to service-delivery issues and prepare a measurable prevention pilot. Synthetic data only.",
+  "lang": "en-IN",
+  "start_url": "/#/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#151b35",
+  "background_color": "#f6f7f9",
+  "categories": ["productivity", "business", "government"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Repeat patterns", "url": "/#/patterns", "description": "Compare recurring grievance patterns" },
+    { "name": "Closure audit", "url": "/#/closures", "description": "Review tickets followed by a re-filing" }
+  ]
+}

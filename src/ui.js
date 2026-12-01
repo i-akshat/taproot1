@@ -58,7 +58,11 @@ export function dataTable(caption, headers, rows) {
 export const cell = (content, num = false, cls = '') => h('td', { class: `${num ? 'num ' : ''}${cls}`.trim() }, content);
 
 export const stat = (label, value, note, flag) =>
-  h('div', { class: 'stat' }, h('dt', {}, label), h('dd', {}, h('span', { class: flag ? 'big alert' : 'big' }, value), flag && h('span', { class: 'chip' }, flag)), h('dd', { class: 'note' }, note));
+  h('div', { class: 'stat' }, h('dt', {}, label), h('dd', {},
+    h('span', { class: flag ? 'big alert' : 'big' },
+      h('span', { 'aria-hidden': 'true', 'data-count': String(value) }, value),
+      h('span', { class: 'sr' }, value)),
+    flag && h('span', { class: 'chip' }, flag)), h('dd', { class: 'note' }, note));
 
 export const empty = (text, tag = 'No data') => h('div', { class: 'empty' }, h('span', { class: 'chip' }, tag), h('p', {}, text));
 
@@ -283,3 +287,25 @@ export function clusterAtlas(clusters, districtRate) {
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export { calm };
+
+/** Animate numeric figures without delaying their accessible text alternative. */
+export function countUp(root) {
+  if (calm()) return;
+  root.querySelectorAll('[data-count]').forEach((element) => {
+    const target = element.dataset.count;
+    const match = /^([\d.]+)(.*)$/.exec(target);
+    if (!match) return;
+    const end = Number.parseFloat(match[1]);
+    const decimals = (match[1].split('.')[1] ?? '').length;
+    const began = performance.now();
+    element.textContent = `${(0).toFixed(decimals)}${match[2]}`;
+    const tick = (now) => {
+      const progress = Math.min((now - began) / 800, 1);
+      element.textContent = progress < 1
+        ? `${(end * (1 - (1 - progress) ** 3)).toFixed(decimals)}${match[2]}`
+        : target;
+      if (progress < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}

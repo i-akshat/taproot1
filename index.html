@@ -8,14 +8,69 @@
       content="Taproot finds recurring grievance patterns, traces the underlying service-delivery issues, and helps prevent complaints from recurring. Synthetic data."
     />
     <title>Taproot: Find the cause, not the complaint.</title>
-    <meta name="theme-color" content="#F6F7F9" />
+    <meta name="theme-color" content="#151b35" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martel:wght@400;600;700&family=Mukta:wght@400;500;600;700;800&display=swap" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to main content</a>
-    <div id="app" class="app-shell">
+    <section id="splash" class="boot-screen" role="dialog" aria-modal="true" aria-labelledby="splash-title" aria-describedby="splash-status" tabindex="-1">
+      <div class="boot-orbit boot-orbit-one" aria-hidden="true"></div>
+      <div class="boot-orbit boot-orbit-two" aria-hidden="true"></div>
+      <div class="boot-shell">
+        <header class="boot-brand">
+          <svg class="boot-mark mark" viewBox="0 0 48 48" width="60" height="60" aria-hidden="true" focusable="false">
+            <line class="datum" pathLength="1" x1="4" y1="14" x2="44" y2="14" stroke-width="2" />
+            <path class="crest" pathLength="1" d="M4 14 q5 -9 10 0 t10 0 t10 0 t10 0" fill="none" stroke-width="2" />
+            <line class="probe" pathLength="1" x1="24" y1="14" x2="24" y2="38" stroke-width="3" />
+            <path class="root" pathLength="1" d="M24 38 L15 47 M24 38 L33 47" fill="none" stroke-width="3" />
+          </svg>
+          <div><p class="boot-brand-kicker">FIELD INTELLIGENCE / 01</p><p class="boot-brand-name">Taproot</p></div>
+          <span class="boot-edition">BHOPAL MODEL</span>
+        </header>
+        <div class="boot-main">
+          <div class="boot-copy">
+            <p class="boot-eyebrow"><span class="boot-live-dot"></span> Evidence to prevention</p>
+            <h1 id="splash-title">See what<br /><em>comes back.</em></h1>
+            <p class="boot-description">Trace recurring grievances to the service process behind them, then prepare a measurable prevention pilot.</p>
+          </div>
+          <div class="boot-visual" aria-hidden="true">
+            <div class="boot-visual-head"><span>RETURN TRACE</span><span>30D WINDOW</span></div>
+            <svg class="boot-chart" viewBox="0 0 420 220" role="presentation">
+              <path class="boot-chart-grid" d="M18 52H402M18 104H402M18 156H402" />
+              <path class="boot-chart-axis" d="M18 185H402" />
+              <path class="boot-chart-hook" pathLength="1" d="M72 184C72 92 224 92 224 184M151 184C151 36 333 36 333 184" />
+              <g class="boot-chart-marks">
+                <path d="M72 174v20M151 174v20M224 174v20M333 174v20" />
+                <circle cx="27" cy="184" r="5" /><circle cx="392" cy="184" r="5" />
+              </g>
+              <text x="18" y="213">FILED</text><text x="332" y="213">RETURNED</text>
+            </svg>
+            <div class="boot-visual-foot"><span><i class="boot-key-return"></i> Re-filed after closure</span><span>CASE LINKS / READY</span></div>
+          </div>
+        </div>
+        <div class="boot-progress-panel">
+          <div class="boot-status-line"><span class="boot-spinner" aria-hidden="true"></span><span class="status" id="splash-status" role="status" aria-live="polite">Warming the analysis desk…</span><span class="boot-percent" id="boot-percent">0%</span></div>
+          <progress id="boot-progress" max="100" value="0" aria-label="Preparing the Taproot workspace"></progress>
+          <ol class="boot-stages" aria-label="Startup steps">
+            <li data-boot-stage="01">Analysis snapshot</li><li data-boot-stage="02">Workspace</li><li data-boot-stage="03">Return links</li>
+          </ol>
+          <noscript><p class="noscript-note">Taproot needs JavaScript to prepare the case files. Enable JavaScript, then reload this page.</p></noscript>
+        </div>
+        <footer class="boot-footer">
+          <p><strong id="boot-case-count">Synthetic case files</strong><span> · No live citizen records</span></p>
+          <button type="button" class="boot-enter" id="enter" disabled>Preparing workspace <span aria-hidden="true">↗</span></button>
+        </footer>
+      </div>
+    </section>
+    <div id="app" class="app-shell" hidden inert aria-hidden="true">
+      <a class="skip" href="#main">Skip to main content</a>
       <header class="sidebar">
         <a class="brand" href="#/" aria-label="Taproot, overview">
           <svg class="mark" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true" focusable="false">
@@ -53,9 +108,14 @@
             </div>
             <div class="site-tools">
               <span class="environment-status" id="environment-status"><span class="signal" aria-hidden="true"></span><span>Loading analysis snapshot</span></span>
+              <span class="connection-status" id="connection-status" role="status" aria-live="polite">Checking connection</span>
               <button class="search-trigger" id="search-trigger" type="button" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K">
                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
                 <span>Find a complaint</span><kbd>Ctrl K</kbd>
+              </button>
+              <button class="install-trigger" id="install-trigger" type="button" aria-label="Install Taproot app" aria-haspopup="dialog" aria-controls="install-dialog">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2v10m0 0 3.5-3.5M10 12 6.5 8.5M3 13.5v3h14v-3" /></svg>
+                <span>Install app</span>
               </button>
             </div>
           </div>
@@ -81,9 +141,18 @@
       <p class="search-status" id="search-status" role="status" aria-live="polite">Type at least 2 characters to search complaint records.</p>
       <ol class="search-results" id="search-results"></ol>
     </dialog>
+    <dialog id="install-dialog" class="install-dialog" aria-labelledby="install-title">
+      <div class="dhead"><div><p class="dialog-kicker">Taproot for your device</p><h2 id="install-title">Keep the case desk close.</h2></div><button class="btn small" id="install-close" type="button">Close</button></div>
+      <p>Install Taproot for a focused, app-like workspace. After its first online cache setup, the synthetic snapshot is available for offline review on this device.</p>
+      <ol class="install-steps">
+        <li><strong>Android or Chrome</strong><span>Choose “Install app” in the browser menu or use the install prompt.</span></li>
+        <li><strong>iPhone or iPad</strong><span>In Safari, tap Share, then “Add to Home Screen.”</span></li>
+        <li><strong>Desktop</strong><span>Use the install icon in the address bar, or choose “Install Taproot” from the browser menu.</span></li>
+      </ol>
+      <p class="install-note">This is an offline-capable web app. It does not connect to a live grievance system.</p>
+    </dialog>
     <dialog id="complaint" aria-labelledby="complaint-title"></dialog>
     </div>
-    <noscript>Taproot needs JavaScript to display the pre-computed case files.</noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

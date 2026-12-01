@@ -1,6 +1,6 @@
 # Taproot: Find the cause, not the complaint.
 
-Grievance root-cause intelligence and repeat-complaint prevention for a district grievance officer.
+Grievance root-cause intelligence and repeat-complaint prevention for a district grievance officer. Installable as an offline-capable web app.
 Built for PromptWars x DevLinkHub (Hack2Skill). **All data is synthetic** (700 generated complaints, no real citizens).
 
 ## What it does (mapped to the problem statement)
@@ -16,7 +16,8 @@ Headline metric: **repeat-complaint rate** = share of complaints re-filed by the
 | Piece | State |
 | --- | --- |
 | Dataset, metrics, clusters, computed signals, false-closure detection, ping-pong view | Built; computed offline and shipped as static JSON |
-| UI: responsive case-file workspace, interactive complaint return timelines, evidence-linked diagnosis, prevention-pilot and district-brief exports, sortable tables, complaint search, closure/handoff filters and CSV exports | Built |
+| UI: responsive case-file workspace, animated manual launch, interactive complaint return timelines, evidence-linked diagnosis, prevention-pilot and district-brief exports, sortable tables, complaint search, closure/handoff filters and CSV exports | Built |
+| Installable app: web manifest, 192/512 icons, install prompt, service worker, offline shell and cached same-origin data | Implemented in this revision |
 | Gemini stages S3 to S6 (`pipeline/llm_stages.py`) | Written with backoff, retry, schema checks and offline tests with a fake model. **Never run against the real API**. Cached Gemini analysis is optional; the demo still provides computed hypotheses and pilot templates without model output. Resumable: each cluster is saved as it finishes and closure judgements after every batch, so a failed run keeps its progress |
 | Eval (`pipeline/eval.py`) | Cluster match against planted causes runs now; citation precision runs once `causes.json` exists |
 | What-if ("how much is at stake" per cluster: share of all re-filings, city rate if none re-filed, avoidable vs the rest of the city) | Built; counterfactual arithmetic in `pipeline/analyze.py`, labelled as not a forecast |
@@ -54,6 +55,9 @@ pipeline/analyze.py        clusters, signals, groupings -> data/outputs/analysis
 pipeline/llm_stages.py     Gemini S3-S6, validated and cached -> causes.json, closure_judgements.json
 src/lib/diagnostics.js     measured closure / handoff signals -> reviewable hypotheses and pilot plans
 src/lib/return-strip.js    complaint-by-complaint filing and closure-to-refile timelines
+src/pwa.js                 install prompt, connection state, and service-worker registration
+public/manifest.webmanifest install name, display mode, icons, and app shortcuts
+public/sw.js                offline application shell and same-origin runtime cache
 pipeline/validate.py       strict validators (evidence IDs must exist, no invented percentages)
 pipeline/eval.py           planted vs found -> data/outputs/eval.json
 src/                       Vite + vanilla JS; reads static JSON, no runtime API calls
@@ -77,4 +81,8 @@ python scripts/preflight.py                           # hard-rule check before E
 
 ## Security and accessibility
 
-Complaint text is rendered only through text nodes (`src/lib/dom.js`), never `innerHTML`. CSP and security headers are in `netlify.toml`. `.env` is git-ignored; `.env.example` is committed; the key is read only by the offline script. Semantic landmarks, skip link, visible focus, keyboard navigation, native `<dialog>`, `lang` on complaint text (`hi` for Devanagari), a table alongside every figure, status never shown by colour alone, and reduced motion support are included. The interface uses ink, paper, blue action links, and red return evidence; status shapes and labels supplement color.
+Complaint text is rendered only through text nodes (`src/lib/dom.js`), never `innerHTML`. CSP and security headers are in `netlify.toml`. `.env` is git-ignored; `.env.example` is committed; the key is read only by the offline script. The service worker caches only same-origin GET resources. Semantic landmarks, skip link, visible focus, keyboard navigation, native `<dialog>`, `lang` on complaint text (`hi` for Devanagari), a table alongside every figure, status never shown by colour alone, and reduced motion support are included. The interface uses ink, paper, blue action links, and red return evidence; status shapes and labels supplement color.
+
+## Install Taproot
+
+Serve the app over HTTPS (or `localhost` for local development), then choose **Install app** in the top bar. Browsers that support the native install prompt open it directly. On iPhone/iPad, use Safari’s **Share → Add to Home Screen**. Once the service worker has completed an online cache setup, the app shell and same-origin synthetic case data remain available offline. No live grievance feed is contacted.

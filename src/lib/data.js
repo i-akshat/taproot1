@@ -12,7 +12,7 @@ export const judgements = cleanJudgements(optional['../../data/outputs/closure_j
 
 let complaintIndex;
 
-/** Raw complaint records load only when a complaint is opened or searched. */
+/** Raw complaint records load only when timelines, search, or a complaint dialog needs them. */
 export function loadComplaints() {
   complaintIndex ??= import('../../data/raw.json')
     .then((module) => new Map(module.default.complaints.map((c) => [c.id, c])))
